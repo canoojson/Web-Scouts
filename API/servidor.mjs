@@ -178,7 +178,9 @@ const exigirSesion = (u) => u ?? fallo(401, 'Inicia sesión');
 const exigirAdmin = (u) => (exigirSesion(u).rol === 'admin' ? u : fallo(403, 'Solo administradores'));
 
 ruta('POST', '/api/login', async (req, res) => {
-  const ip = req.socket.remoteAddress;
+  // Detrás del túnel todo llega desde 127.0.0.1: la IP real la da Cloudflare.
+  // Fiable porque el servidor solo escucha en 127.0.0.1 (no se puede llegar sin pasar por el túnel).
+  const ip = req.headers['cf-connecting-ip'] || req.socket.remoteAddress;
   frenarLogin(ip);
   const { email, clave } = await leerJSON(req);
   const fila = bd.prepare('SELECT id, hash_clave, activo FROM usuarios WHERE email = ?').get(String(email ?? '').trim());
@@ -409,6 +411,11 @@ async function servirEstatico(res, url) {
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    // www.<dominio> → <dominio>, para que la sesión y el Origin sean siempre los mismos.
+    if (ORIGEN && req.headers.host === `www.${new URL(ORIGEN).host}`) {
+      res.writeHead(301, { location: ORIGEN + req.url });
+      return res.end();
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD' && ORIGEN && req.headers.origin !== ORIGEN) fallo(403, 'Origen no permitido');
     const u = usuarioDeSesion(req);
     for (const r of rutas) {
