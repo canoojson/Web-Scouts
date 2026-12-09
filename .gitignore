@@ -52,3 +52,6 @@ node_modules/
 
 # dotenv environment variables file
 .env
+
+# Base de datos e imágenes subidas (viven en el servidor)
+datos/

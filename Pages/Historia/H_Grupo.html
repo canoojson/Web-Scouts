@@ -15,7 +15,13 @@
   <link rel="icon" href="../../img/logoImpeesa.png" type="image/png">
   <link rel="stylesheet" href="../../CSS/base.css">
   <link rel="stylesheet" href="../../CSS/historia.css">
+  <link rel="stylesheet" href="../../CSS/publicaciones.css">
   <script src="../../Js/menu.js" defer></script>
+  <script src="../../Js/sesion.js" defer></script>
+  <script src="../../Js/util.js" defer></script>
+  <script src="../../Js/visor.js" defer></script>
+  <script src="../../Js/edicion.js" defer></script>
+  <script src="../../Js/publicaciones.js" defer></script>
 </head>
 
 <body>
@@ -64,6 +70,23 @@
     </nav>
   </div>
 </header>
+
+  <!-- HERO -->
+  <section class="hero-seccion">
+    <div class="hero-overlay">
+      <div class="hero-content">
+        <h1>Historia del grupo</h1>
+        <p>La historia del Grupo Scout Impeesa 243 de Burjassot.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENIDO (lo añade la comisión de redes desde Gestión) -->
+  <main class="container">
+    <div id="publicaciones" data-seccion="historia-grupo" data-tipo="pagina"></div>
+    <p class="vacio" id="vacio" hidden>Todavía no hay contenido en esta página.</p>
+    <button class="cta-button" id="mas" hidden>Cargar más</button>
+  </main>
 
   <!-- FOOTER -->
   <footer class="footer">

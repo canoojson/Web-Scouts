@@ -1,0 +1,319 @@
+/* =====================================================
+   EDICIÓN EN LA PÁGINA (solo redes y admin; lo carga Js/edicion.js)
+   ===================================================== */
+
+[hidden] {
+  display: none !important;
+}
+
+/* ===== BOTÓN + FLOTANTE ===== */
+.boton-nueva {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 8;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  border: none;
+  background: #FFD700;
+  color: #1B3320;
+  font-size: 2.4rem;
+  line-height: 1;
+  font-weight: 300;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.boton-nueva:hover {
+  background: #fff;
+  transform: scale(1.08);
+}
+
+/* ===== LÁPIZ EN CADA PUBLICACIÓN ===== */
+.editable {
+  position: relative;
+}
+
+.boton-editar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #2C5234;
+  color: #fff;
+  font-size: 1.25rem;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.boton-editar:hover {
+  background: #FFD700;
+  color: #1B3320;
+}
+
+/* En los bloques de contenido (sin tarjeta) el lápiz va junto al título */
+.bloque.editable .boton-editar {
+  top: 0;
+  right: 0;
+}
+
+.bloque.editable h2 {
+  padding-right: 3.5rem;
+}
+
+/* ===== DIÁLOGO DEL EDITOR ===== */
+.dialogo-editor {
+  border: none;
+  border-radius: 12px;
+  padding: 0;
+  width: min(720px, 94vw);
+  max-height: 92vh;
+  margin: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.dialogo-editor::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: #222;
+}
+
+.editor-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.editor-cabecera h2 {
+  color: #2C5234;
+}
+
+.editor-cerrar {
+  border: none;
+  background: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: #555;
+}
+
+.editor label,
+.editor .etiqueta,
+.editor legend {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.editor fieldset {
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.editor .opcion {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: normal;
+}
+
+.editor input:not([type=radio]):not([type=checkbox]),
+.editor textarea,
+.editor select {
+  padding: 0.65rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: normal;
+  background: #fff;
+}
+
+.editor textarea {
+  resize: vertical;
+}
+
+.editor input:focus,
+.editor textarea:focus,
+.editor select:focus {
+  outline: none;
+  border-color: #2C5234;
+  box-shadow: 0 0 5px rgba(44, 82, 52, 0.4);
+}
+
+.editor-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.editor-fila > label {
+  flex: 1 1 200px;
+}
+
+.editor-bloque-fotos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.editor-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.editor-fotos:empty {
+  display: none;
+}
+
+.editor-fotos figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.editor-fotos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #eee;
+}
+
+.editor-fotos .nueva img {
+  outline: 3px solid #FFD700;
+}
+
+.editor-fotos input {
+  font-size: 0.8rem;
+  padding: 0.35rem !important;
+}
+
+.editor-quitar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  cursor: pointer;
+}
+
+.editor-quitar:hover {
+  background: #b3261e;
+}
+
+/* Foto marcada para quitar: se ve tachada hasta guardar */
+.editor-fotos figure.marcada img {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.editor-fotos figure.marcada .editor-quitar {
+  background: #b3261e;
+}
+
+.editor-fotos figure.marcada::after {
+  content: "Se quitará";
+  position: absolute;
+  inset: auto 0 40% 0;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #b3261e;
+}
+
+.editor-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.editor-botones .hueco {
+  flex: 1;
+}
+
+.editor .cta-button:hover {
+  background-color: #2C5234;
+  color: #fff;
+}
+
+.editor button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.boton-secundario,
+.boton-peligro {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #2C5234;
+  color: #2C5234;
+}
+
+.boton-secundario:hover {
+  background: #2C5234;
+  color: #fff;
+}
+
+.boton-peligro {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
+.boton-peligro:hover {
+  background: #b3261e;
+  color: #fff;
+}
+
+.aviso {
+  padding: 0.7rem 1rem;
+  border-radius: 6px;
+}
+
+.aviso-error {
+  background: #fdecea;
+  color: #8a1c14;
+}
+
+@media (max-width: 768px) {
+  .boton-nueva {
+    right: 1rem;
+    bottom: 1rem;
+  }
+
+  .editor {
+    padding: 1.1rem;
+  }
+
+  .editor-botones .hueco {
+    display: none;
+  }
+}

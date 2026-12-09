@@ -1,0 +1,78 @@
+// Publicaciones de un apartado de la web (actividades, documentos, historia).
+// En el HTML: <div id="publicaciones" data-seccion="tropa" data-tipo="publicaciones">
+//   tipo "publicaciones" → tarjetas con foto de portada, la más nueva primero (Tropa, Nudos...).
+//   tipo "pagina"        → bloques de contenido de la página, en el orden en que se añadieron
+//                          (Seguro, Inscripción, Historia...).
+document.addEventListener('DOMContentLoaded', () => {
+  const contenedor = document.getElementById('publicaciones');
+  const vacio = document.getElementById('vacio');
+  const mas = document.getElementById('mas');
+  const { seccion, tipo = 'publicaciones' } = contenedor.dataset;
+  const esPagina = tipo === 'pagina';
+  const POR_PAGINA = esPagina ? 50 : 10;
+  let cursor = null;
+  let decorar = (nodo) => nodo; // añade el lápiz ✎ si se puede editar (ver edicion.js)
+
+  const miniaturas = (imagenes, desde) =>
+    el('div', { class: 'mas-fotos' }, imagenes.slice(desde).map((img, i) =>
+      el('button', { 'aria-label': `Ver foto ${desde + i + 1}`, onclick: () => abrirVisor(imagenes, desde + i) },
+        el('img', { src: img.url, alt: img.alt, loading: 'lazy' }))));
+
+  // Tarjeta de publicación: portada grande a la izquierda, texto y resto de fotos a la derecha.
+  function tarjeta(p) {
+    const [portada] = p.imagenes;
+    return el('section', { class: 'publicacion' },
+      portada
+        ? el('button', { class: 'publicacion-portada', 'aria-label': 'Ver fotos', onclick: () => abrirVisor(p.imagenes, 0) },
+            el('img', { src: portada.url, alt: portada.alt, class: 'publicacion-img', loading: 'lazy' }))
+        : null,
+      el('div', { class: 'contenido' },
+        el('h2', {}, p.titulo),
+        el('p', { class: 'fecha' }, formatoFecha(p.fecha || p.creado_en)),
+        p.texto ? el('p', { class: 'texto' }, p.texto) : null,
+        p.imagenes.length > 1 ? miniaturas(p.imagenes, 1) : null,
+      ),
+    );
+  }
+
+  // Bloque de contenido de página: título, texto y fotos debajo.
+  function bloque(p) {
+    return el('article', { class: 'bloque' },
+      el('h2', {}, p.titulo),
+      p.texto ? el('p', { class: 'texto' }, p.texto) : null,
+      p.imagenes.length
+        ? el('div', { class: `bloque-fotos${p.imagenes.length === 1 ? ' una' : ''}` }, p.imagenes.map((img, i) =>
+            el('button', { 'aria-label': `Ver foto ${i + 1}`, onclick: () => abrirVisor(p.imagenes, i) },
+              el('img', { src: img.url, alt: img.alt, loading: 'lazy' }))))
+        : null,
+    );
+  }
+
+  async function cargar() {
+    const q = new URLSearchParams({ seccion, limite: POR_PAGINA });
+    if (esPagina) q.set('orden', 'asc');
+    if (cursor) q.set(esPagina ? 'despues' : 'antes', cursor);
+    try {
+      const lista = await api(`/api/publicaciones?${q}`);
+      contenedor.append(...lista.map((p) => decorar(esPagina ? bloque(p) : tarjeta(p), p)));
+      if (lista.length) cursor = lista.at(-1).id;
+      mas.hidden = lista.length < POR_PAGINA;
+      vacio.hidden = contenedor.children.length > 0;
+    } catch {
+      vacio.textContent = 'No se puede cargar el contenido ahora mismo.';
+      vacio.hidden = false;
+    }
+  }
+
+  async function recargar() {
+    contenedor.replaceChildren();
+    cursor = null;
+    await cargar();
+  }
+
+  mas.onclick = cargar;
+  (async () => {
+    decorar = await iniciarEdicion({ seccion: () => seccion, recargar }).catch(() => decorar);
+    cargar();
+  })();
+});
