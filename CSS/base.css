@@ -57,6 +57,48 @@ body {
   color: #FFD700;
 }
 
+/* Botones de sesión del menú (los añade sesion.js) */
+.nav a.boton-acceso,
+.nav a.boton-salir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1.1rem;
+  border-radius: 30px;
+  font-weight: bold;
+  vertical-align: middle;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.nav a.boton-acceso {
+  background-color: #FFD700;
+  color: #222;
+}
+
+.nav a.boton-acceso:hover,
+.nav a.boton-acceso.active {
+  background-color: #fff;
+  color: #2C5234;
+}
+
+.nav a.boton-salir {
+  border: 2px solid rgba(255,255,255,0.7);
+  font-weight: 500;
+}
+
+.nav a.boton-salir:hover {
+  border-color: #FFD700;
+}
+
+.icono-acceso {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
 /* Botón hamburguesa: solo visible en móvil */
 .menu-toggle {
   display: none;
@@ -168,6 +210,54 @@ body {
   color: #2C5234;
 }
 
+/* ===== VISOR A PANTALLA COMPLETA ===== */
+.visor {
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100vh;
+  width: 100vw;
+  height: 100vh;
+}
+
+.visor::backdrop {
+  background: rgba(0, 0, 0, 0.9);
+}
+
+.visor[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.visor img {
+  max-width: 92vw;
+  max-height: 90vh;
+  object-fit: contain;
+}
+
+.visor button {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border: none;
+  font-size: 2rem;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.visor button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.visor-cerrar { top: 1rem; right: 1rem; font-size: 1.4rem !important; }
+.visor-ant { left: 1rem; }
+.visor-sig { right: 1rem; }
+.visor button[hidden] { display: none; }
+
 /* ===== FOOTER ===== */
 .footer {
   background-color: #1B3320;
@@ -215,6 +305,15 @@ body {
     margin: 0;
     padding: 0.75rem 0.5rem;
     border-top: 1px solid rgba(255,255,255,0.15);
+  }
+
+  /* En el panel lateral, los botones de sesión ocupan todo el ancho, separados del resto */
+  .nav a.boton-acceso,
+  .nav a.boton-salir {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.25rem;
+    padding: 0.75rem 1rem;
   }
 
   /* Fondo oscuro detrás del panel (lo crea menu.js) */

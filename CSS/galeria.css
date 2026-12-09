@@ -2,3 +2,136 @@
    ESTILOS PROPIOS DE LAS PÁGINAS DE GALERÍA
    Los estilos comunes (cabecera, menú, hero, pie...) están en base.css
    ===================================================== */
+
+body {
+  background-color: #f8f8f8;
+}
+
+.galeria {
+  padding: 2.5rem 0 3rem;
+}
+
+.galeria h1 {
+  color: #2C5234;
+  margin-bottom: 0.5rem;
+}
+
+.subtitulo {
+  color: #555;
+  margin-bottom: 1rem;
+}
+
+.subtitulo a {
+  color: #2C5234;
+  font-weight: 600;
+}
+
+/* ===== FILTROS POR SECCIÓN ===== */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 2rem;
+}
+
+.filtros button {
+  font: inherit;
+  padding: 0.4rem 1rem;
+  border-radius: 20px;
+  border: 1px solid #2C5234;
+  background: #fff;
+  color: #2C5234;
+  cursor: pointer;
+}
+
+.filtros button:hover,
+.filtros button.activo {
+  background: #2C5234;
+  color: #fff;
+}
+
+/* ===== PUBLICACIONES ===== */
+.publicacion {
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.publicacion h2 {
+  color: #2C5234;
+  overflow-wrap: anywhere;
+  font-size: 1.4rem;
+}
+
+.publicacion .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: #666;
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.etiqueta-seccion,
+.etiqueta-miembros {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.1rem 0.6rem;
+  border-radius: 10px;
+  background: #e6f2e8;
+  color: #2C5234;
+}
+
+.etiqueta-miembros {
+  background: #fff6cc;
+  color: #6b5800;
+}
+
+.publicacion .texto {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  margin-bottom: 1rem;
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.5rem;
+}
+
+.foto {
+  border: none;
+  padding: 0;
+  background: #eee;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.foto img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+
+.foto:hover img {
+  transform: scale(1.04);
+}
+
+.vacio {
+  color: #666;
+}
+
+#mas {
+  display: block;
+  margin: 1rem auto 0;
+}
+
+#mas[hidden] {
+  display: none;
+}

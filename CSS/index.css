@@ -16,6 +16,7 @@
   align-items: center;
   justify-content: center;
   transition: background-image 2s ; /* transición suave */
+  background-color: #1B3320; /* mientras carga la primera foto */
 }
 
 .hero-overlay {

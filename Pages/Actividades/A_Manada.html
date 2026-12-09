@@ -15,7 +15,13 @@
   <link rel="icon" href="../../img/logoImpeesa.png" type="image/png">
   <link rel="stylesheet" href="../../CSS/base.css">
   <link rel="stylesheet" href="../../CSS/actividades.css">
+  <link rel="stylesheet" href="../../CSS/publicaciones.css">
   <script src="../../Js/menu.js" defer></script>
+  <script src="../../Js/sesion.js" defer></script>
+  <script src="../../Js/util.js" defer></script>
+  <script src="../../Js/visor.js" defer></script>
+  <script src="../../Js/edicion.js" defer></script>
+  <script src="../../Js/publicaciones.js" defer></script>
 </head>
 
 <body>
@@ -76,16 +82,9 @@
 
   <!-- CONTENIDO -->
   <main class="container">
-    <section class="publicacion">
-      <img src="../../img/imagen2.jpg" alt="Manada en actividad" class="publicacion-img">
-      <div class="contenido">
-        <h2>Día de Aventuras en el Parque Natural</h2>
-        <p class="fecha">Publicado el 2 de abril de 2025</p>
-        <p>
-          Los lobatos disfrutaron de una jornada llena de juegos, naturaleza y trabajo en equipo. Aprendieron sobre el entorno y reforzaron los valores de respeto y compañerismo.
-        </p>
-      </div>
-    </section>
+    <div id="publicaciones" data-seccion="manada" data-tipo="publicaciones"></div>
+    <p class="vacio" id="vacio" hidden>Todavía no hay publicaciones de Manada.</p>
+    <button class="cta-button" id="mas" hidden>Cargar más</button>
   </main>
 <footer class="footer">
     <div class="container">

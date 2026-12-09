@@ -16,6 +16,11 @@
   <link rel="stylesheet" href="../../CSS/base.css">
   <link rel="stylesheet" href="../../CSS/galeria.css">
   <script src="../../Js/menu.js" defer></script>
+  <script src="../../Js/sesion.js" defer></script>
+  <script src="../../Js/util.js" defer></script>
+  <script src="../../Js/visor.js" defer></script>
+  <script src="../../Js/edicion.js" defer></script>
+  <script src="../../Js/galeria.js" defer></script>
 </head>
 
 <body>
@@ -64,6 +69,16 @@
     </nav>
   </div>
 </header>
+
+  <main class="container galeria">
+    <h1>Galería</h1>
+    <p class="subtitulo" id="nota-sesion" hidden>Algunas fotos solo se ven con la sesión iniciada. <a href="../Login.html">Acceder</a></p>
+    <nav class="filtros" id="filtros" aria-label="Filtrar por sección"></nav>
+    <div id="publicaciones"></div>
+    <p class="vacio" id="vacio" hidden>Todavía no hay publicaciones.</p>
+    <button class="cta-button" id="mas" hidden>Cargar más</button>
+  </main>
+
 
   <!-- FOOTER -->
   <footer class="footer">

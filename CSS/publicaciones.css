@@ -1,0 +1,174 @@
+/* =====================================================
+   PUBLICACIONES Y CONTENIDO QUE VIENE DE LA BASE DE DATOS
+   Lo usan Actividades, Documentos e Historia (lo pinta Js/publicaciones.js).
+   ===================================================== */
+
+/* ===== PUBLICACIÓN ===== */
+main.container {
+  margin-top: 3rem;
+  margin-bottom: 3rem;
+  min-height: 35vh; /* que el pie no suba a media pantalla si aún no hay contenido */
+}
+
+main.container > .vacio {
+  text-align: center;
+  padding-top: 2rem;
+}
+
+.publicacion {
+  margin-bottom: 2rem;
+  background-color: #f7f7f7;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  box-shadow: 0 5px 12px rgba(0,0,0,0.12);
+  flex-wrap: wrap;
+}
+
+.publicacion-portada {
+  flex: 1 1 350px;
+  position: relative;
+  min-height: 300px;
+  border: none;
+  padding: 0;
+  background: #ddd;
+  cursor: zoom-in;
+}
+
+/* La foto rellena el alto de la tarjeta (lo marca el texto, mínimo 300 px), sea vertical u horizontal */
+.publicacion-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.contenido .texto {
+  white-space: pre-line;
+}
+
+.contenido h2,
+.contenido .texto {
+  overflow-wrap: anywhere;
+}
+
+.mas-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.mas-fotos button {
+  border: none;
+  padding: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: #ddd;
+}
+
+.mas-fotos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.vacio {
+  color: #666;
+}
+
+#mas {
+  display: block;
+  margin: 0 auto;
+}
+
+#mas[hidden] {
+  display: none;
+}
+
+.contenido {
+  flex: 1 1 400px;
+  min-width: 0;
+  padding: 2rem;
+}
+
+.contenido h2 {
+  font-size: 1.9rem;
+  color: #2C5234;
+  margin-bottom: 0.5rem;
+}
+
+.fecha {
+  font-size: 0.9rem;
+  color: #777;
+  margin-bottom: 1rem;
+}
+
+/* ===== BLOQUES DE CONTENIDO (Seguro, Inscripción, Historia...) ===== */
+.bloque {
+  max-width: 850px;
+  margin: 0 auto 3rem;
+}
+
+.bloque h2 {
+  font-size: 1.8rem;
+  color: #2C5234;
+  margin-bottom: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.bloque .texto {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  margin-bottom: 1.25rem;
+}
+
+.bloque-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.6rem;
+}
+
+.bloque-fotos button {
+  border: none;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: #ddd;
+}
+
+.bloque-fotos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* Una sola foto: grande, con su proporción */
+.bloque-fotos.una {
+  grid-template-columns: 1fr;
+}
+
+.bloque-fotos.una img {
+  aspect-ratio: auto;
+  max-height: 520px;
+  object-fit: contain;
+  background: #f0f0f0;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .publicacion {
+    flex-direction: column;
+  }
+
+  .publicacion-portada {
+    flex-basis: auto;
+    min-height: 260px;
+  }
+}
