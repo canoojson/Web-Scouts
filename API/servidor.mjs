@@ -16,8 +16,8 @@ import {
   abrirBD, IMAGENES, comprobarClave, HASH_FALSO, sha256, crearUsuario,
   cargarUsuario, hashClave, crearEnlaceClave, puedeVer, puedeGestionar, puedeVerFicha, idSeccionUsuario, SECCIONES_USUARIO,
 } from './bd.mjs';
-import { enviarCorreo, correoConfigurado } from './correo.mjs';
-import { correoRestablecer } from './mensajes.mjs';
+import { enviarCorreo, correoConfigurado, emailValido } from './correo.mjs';
+import { correoRestablecer, correoReporte } from './mensajes.mjs';
 import { formularioPublico, validarContacto, correoContacto } from './contacto.mjs';
 
 const PUERTO = Number(process.env.PUERTO ?? 8785);
@@ -544,6 +544,8 @@ ruta('DELETE', '/api/fichas/:id', (req, res, u, url, { id }) => {
 // ----- Formulario de contacto (público): se envía por correo a scouts@ y no se guarda -----
 
 const CONTACTO_PARA = process.env.CONTACTO_PARA ?? 'scouts@impeesa243.org';
+// AVISO_REPORTES: a quién se avisa por correo de cada reporte (se configura en el servidor; vacío = sin aviso).
+const AVISO_REPORTES = process.env.AVISO_REPORTES ?? '';
 const contactosPorIp = new Map();
 function frenarContacto(ip) {
   const ahora = Date.now();
@@ -597,7 +599,17 @@ ruta('POST', '/api/reportes', async (req, res, u) => {
   const { lastInsertRowid } = bd
     .prepare('INSERT INTO reportes (usuario_id, pagina, descripcion, contacto, contexto) VALUES (?, ?, ?, ?, ?)')
     .run(u?.id ?? null, String(c.pagina ?? '').slice(0, 500), descripcion, String(c.contacto ?? '').trim().slice(0, 200), ctx);
-  json(res, 201, { ok: true, id: Number(lastInsertRowid) });
+  const id = Number(lastInsertRowid);
+  json(res, 201, { ok: true, id });
+  // Aviso por correo (sin esperar: si falla, el reporte ya está guardado y llegará igual al Kanban).
+  if (AVISO_REPORTES) {
+    const contacto = String(c.contacto ?? '').trim().slice(0, 200);
+    const responderA = emailValido(contacto) ? contacto : u?.email;
+    enviarCorreo({
+      para: AVISO_REPORTES,
+      ...correoReporte({ id, descripcion, pagina: String(c.pagina ?? ''), contacto, usuario: u, contexto: JSON.parse(ctx), origen: ORIGEN ?? `http://${req.headers.host}`, responderA }),
+    }).catch((e) => console.error(`No se pudo avisar del reporte #${id}:`, e.message || e.code || String(e)));
+  }
 });
 
 // ---------- Web estática ----------

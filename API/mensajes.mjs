@@ -43,3 +43,33 @@ export const correoBienvenida = (nombre, email, enlace) => correoConBoton({
   enlace,
   nota: 'El enlace caduca en 7 días y solo sirve una vez. Si caduca, en la página de Acceder pulsa «¿Has olvidado tu contraseña?» y te llegará otro.',
 });
+
+/** Aviso interno de un reporte del botón «¿Algo no funciona?» (va a AVISO_REPORTES). */
+export function correoReporte({ id, descripcion, pagina, contacto, usuario, contexto, origen, responderA }) {
+  const primera = descripcion.trim().split('\n')[0];
+  const asunto = `[Web] Reporte #${id}: ${primera.length > 80 ? `${primera.slice(0, 77)}…` : primera}`;
+  const cuando = new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Madrid' });
+  const enlace = pagina ? `${origen}${pagina.startsWith('/') ? '' : '/'}${pagina}` : '';
+  const errores = Array.isArray(contexto.errores) ? contexto.errores.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))) : [];
+  const filas = [
+    ['Página', enlace || '(sin página)'],
+    ['Quién', usuario ? `${usuario.nombre} <${usuario.email}>` : 'Sin sesión'],
+    ...(contacto ? [['Contacto', contacto]] : []),
+    ['Cuándo', cuando],
+    ...(contexto.ventana || contexto.pantalla ? [['Pantalla', `ventana ${contexto.ventana ?? '?'} · pantalla ${contexto.pantalla ?? '?'}`]] : []),
+    ['Navegador', String(contexto.navegador ?? contexto.navegadorServidor ?? '?')],
+    ...(errores.length ? [['Errores de JavaScript', errores.join('\n')]] : []),
+  ];
+  const pie = 'Ya está en la Bandeja del Kanban (proyecto Web-Scouts).' + (responderA ? ` Si respondes a este correo, la respuesta irá a ${responderA}.` : '');
+  const texto = [`Reporte #${id} de la web`, '', descripcion.trim(), '', ...filas.map(([k, v]) => `${k}: ${v}`), '', pie].join('\n');
+  const html = `<!DOCTYPE html><html lang="es"><body style="margin:0;background:#f4f6f4;font-family:Segoe UI,Arial,sans-serif;color:#222">
+<div style="max-width:600px;margin:0 auto;padding:24px">
+  <div style="background:#2C5234;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0"><div style="font-size:13px;opacity:.85">¿Algo no funciona? · Reporte #${id}</div><div style="font-weight:700;font-size:18px">${esc(primera)}</div></div>
+  <div style="background:#fff;padding:16px 20px;white-space:pre-wrap;border-left:4px solid #FFD700">${esc(descripcion.trim())}</div>
+  <table style="width:100%;background:#fff;border-collapse:collapse;border-radius:0 0 10px 10px">
+    ${filas.map(([k, v]) => `<tr><td style="padding:10px 20px;border-top:1px solid #eee;vertical-align:top;width:30%;color:#555;font-size:14px">${esc(k)}</td><td style="padding:10px 20px;border-top:1px solid #eee;white-space:pre-wrap;word-break:break-word;font-size:14px">${k === 'Página' && enlace ? `<a href="${esc(enlace)}">${esc(enlace)}</a>` : esc(v)}</td></tr>`).join('\n    ')}
+  </table>
+  <p style="font-size:13px;color:#666">${esc(pie)}</p>
+</div></body></html>`;
+  return { asunto, texto, html, responderA };
+}
