@@ -127,3 +127,139 @@ section {
     font-size: 2rem;
   }
 }
+
+/* ========== ÚLTIMAS PUBLICACIONES (carrusel, Js/ultimas.js) ========== */
+.ultimas {
+  padding-top: 1rem;
+}
+.ultimas[hidden] {
+  display: none;
+}
+.ultimas-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.ultimas-cabecera h2 {
+  color: #2C5234;
+}
+.ultimas-controles {
+  display: flex;
+  gap: 0.5rem;
+}
+.ultimas-controles[hidden] {
+  display: none;
+}
+.ultimas-controles button {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 1px solid #c9d6cc;
+  background: #fff;
+  color: #2C5234;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.ultimas-controles button:hover:not(:disabled) {
+  background: #2C5234;
+  color: #fff;
+}
+.ultimas-controles button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ultimas-pista {
+  list-style: none;
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 4px 4px 1rem;
+  margin: 0 -4px;
+  scrollbar-width: thin;
+}
+.ultimas-item {
+  flex: 0 0 min(300px, 82%);
+  scroll-snap-align: start;
+}
+.ultimas-tarjeta {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.ultimas-tarjeta:hover,
+.ultimas-tarjeta:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+}
+.ultimas-tarjeta:focus-visible {
+  outline: 3px solid #FFD700;
+  outline-offset: 2px;
+}
+.ultimas-foto {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+.ultimas-sin-foto {
+  object-fit: contain;
+  padding: 1.5rem;
+  background: #eef3ef;
+}
+.ultimas-cuerpo {
+  padding: 1rem 1.1rem 1.25rem;
+}
+.ultimas-meta {
+  font-size: 0.85rem;
+  color: #666;
+  margin-bottom: 0.4rem;
+}
+.ultimas-chip {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: #2C5234;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.78rem;
+  margin-right: 0.35rem;
+}
+.ultimas-cuerpo h3 {
+  font-size: 1.1rem;
+  line-height: 1.3;
+  color: #1B3320;
+  margin-bottom: 0.4rem;
+}
+.ultimas-texto {
+  font-size: 0.92rem;
+  color: #444;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ultimas-vacio {
+  text-align: center;
+  color: #555;
+}
+.ultimas-vacio a {
+  color: #2C5234;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ultimas-pista { scroll-behavior: auto; }
+  .ultimas-tarjeta { transition: none; }
+}

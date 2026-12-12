@@ -1,0 +1,45 @@
+/* Botón «¿Algo no funciona?» y su ventana (Js/reportar.js). Va en todas las páginas. */
+.reportar-boton {
+  position: fixed; left: 16px; bottom: 16px; z-index: 40; /* a la izquierda: a la derecha está el ＋ de publicar */
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px 8px 8px; border: 0; border-radius: 999px; cursor: pointer;
+  background: #fff; color: #2C5234; font: 600 14px/1.2 'Segoe UI', Arial, sans-serif;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18), inset 0 0 0 1px rgba(44, 82, 52, .25);
+  opacity: .9; transition: opacity .15s, transform .15s;
+}
+.reportar-boton:hover, .reportar-boton:focus-visible { opacity: 1; transform: translateY(-1px); }
+.reportar-boton:focus-visible { outline: 2px solid #2C5234; outline-offset: 2px; }
+.reportar-icono {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: #2C5234; color: #fff; font-weight: 800; font-size: 14px;
+}
+@media (max-width: 600px) {
+  .reportar-boton { padding: 8px; left: 12px; bottom: 12px; }
+  .reportar-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media print { .reportar-boton { display: none !important; } }
+
+.reportar-dialogo {
+  width: min(480px, calc(100vw - 24px)); border: 0; border-radius: 12px; padding: 0; margin: auto; /* base.css pone margin: 0 a todo */
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .25); color: #222; font-family: 'Segoe UI', Arial, sans-serif;
+}
+.reportar-dialogo::backdrop { background: rgba(0, 0, 0, .4); }
+.reportar-form { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
+.reportar-form h2 { margin: 0; color: #2C5234; font-size: 20px; }
+.reportar-ayuda { margin: 0; color: #555; font-size: 14px; line-height: 1.45; }
+.reportar-campo { display: flex; flex-direction: column; gap: 5px; }
+.reportar-campo[hidden] { display: none; }
+.reportar-campo label { font-weight: 600; font-size: 14px; }
+.reportar-campo textarea, .reportar-campo input {
+  width: 100%; padding: 9px 10px; border: 1px solid #ccc; border-radius: 8px; font: inherit; font-size: 15px; resize: vertical;
+}
+.reportar-campo textarea:focus, .reportar-campo input:focus { outline: 2px solid #2C5234; outline-offset: 0; border-color: transparent; }
+.reportar-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.reportar-estado { margin: 0; font-size: 14px; min-height: 1.2em; }
+.reportar-estado.ok { color: #2C5234; font-weight: 600; }
+.reportar-estado.error { color: #b3261e; }
+.reportar-botones { display: flex; justify-content: flex-end; gap: 8px; }
+.reportar-botones button { border: 0; border-radius: 8px; padding: 9px 16px; font: 600 15px 'Segoe UI', Arial, sans-serif; cursor: pointer; }
+.reportar-enviar { background: #2C5234; color: #fff; }
+.reportar-enviar:disabled { opacity: .6; cursor: default; }
+.reportar-cancelar { background: #eee; color: #222; }

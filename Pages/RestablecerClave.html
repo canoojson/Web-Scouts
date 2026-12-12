@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nueva contraseña - Grupo Scout Impeesa 243</title>
+  <meta name="description" content="Elige una contraseña nueva para tu cuenta.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2C5234">
+
+  <link rel="icon" href="../img/logoImpeesa.png" type="image/png">
+  <link rel="stylesheet" href="../CSS/base.css">
+  <link rel="stylesheet" href="../CSS/gestion.css">
+  <script src="../Js/menu.js" defer></script>
+  <script src="../Js/sesion.js" defer></script>
+  <script src="../Js/util.js" defer></script>
+  <script src="../Js/restablecer-clave.js" defer></script>
+</head>
+
+<body>
+  <header class="header">
+    <div class="container header-container">
+      <img src="../img/imagenEncabezado.png" alt="Logo del Grupo Scout Impeesa 243" class="logo">
+
+      <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-principal">☰</button>
+
+      <nav class="nav" id="menu-principal">
+        <a href="../index.html">Inicio</a>
+        <div class="dropdown">
+          <a href="#">Actividades</a>
+          <div class="dropdown-content">
+            <a href="Actividades/A_Castores.html">Castores</a>
+            <a href="Actividades/A_Manada.html">Manada</a>
+            <a href="Actividades/A_Tropa.html">Tropa</a>
+            <a href="Actividades/A_Clan.html">Clan</a>
+            <a href="Actividades/A_Grupo.html">Grupo</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <a href="#">Historia</a>
+            <div class="dropdown-content">
+              <a href="Historia/H_Grupo.html">Grupo</a>
+              <a href="Historia/H_Escultismo.html">Escultismo</a>
+              <a href="Historia/H_Secciones.html">Secciones</a>
+            </div>
+        </div>
+        <div class="dropdown">
+          <a href="#">Documentos</a>
+          <div class="dropdown-content">
+            <a href="Documentos/D_Inscripcion.html">Inscripción</a>
+            <a href="Documentos/D_Seguro.html">Seguro</a>
+            <a href="Documentos/D_CPTM.html">Cómo preparar tu mochila</a>
+            <a href="Documentos/D_Nudos.html">Nudos</a>
+            <a href="Documentos/D_Codigos.html">Códigos</a>
+            <a href="Fichas/index.html">Fichas de actividad</a>
+          </div>
+        </div>
+        <a href="Galeria/galeria.html">Galería</a>
+        <a href="Contacto.html">Contacto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container panel-estrecho">
+    <h1>Elige una contraseña nueva</h1>
+    <p class="subtitulo">Al guardarla se cerrará la sesión en todos los dispositivos.</p>
+    <form id="form-restablecer" class="formulario">
+      <div class="form-group">
+        <label for="nueva">Contraseña nueva</label>
+        <input id="nueva" name="nueva" type="password" autocomplete="new-password" minlength="10" required>
+        <small class="ayuda-campo">Al menos 10 caracteres.</small>
+      </div>
+      <div class="form-group">
+        <label for="repetir">Repite la contraseña nueva</label>
+        <input id="repetir" name="repetir" type="password" autocomplete="new-password" minlength="10" required>
+      </div>
+      <p class="aviso" id="aviso" hidden></p>
+      <button class="cta-button" type="submit">Guardar contraseña</button>
+    </form>
+    <p class="enlace-secundario"><a href="OlvideClave.html">Pedir otro enlace</a></p>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2025 Grupo Scout Impeesa 243 de Burjassot · Todos los derechos reservados</p>
+    </div>
+  </footer>
+</body>
+</html>

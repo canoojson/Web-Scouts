@@ -34,6 +34,7 @@
           <a href="../Actividades/A_Manada.html">Manada</a>
           <a href="../Actividades/A_Tropa.html">Tropa</a>
           <a href="../Actividades/A_Clan.html">Clan</a>
+          <a href="../Actividades/A_Grupo.html">Grupo</a>
         </div>
       </div>
 
@@ -54,6 +55,7 @@
           <a href="../Documentos/D_CPTM.html">Cómo preparar tu mochila</a>
           <a href="../Documentos/D_Nudos.html">Nudos</a>
           <a href="../Documentos/D_Codigos.html">Códigos</a>
+          <a href="../Fichas/index.html">Fichas de actividad</a>
         </div>
       </div>
 
@@ -65,7 +67,7 @@
 
   <main class="container gestion">
     <h1>Usuarios</h1>
-    <p class="subtitulo">Las publicaciones se añaden y editan en cada página, con los botones ＋ y ✎.</p>
+    <p class="subtitulo">Las publicaciones se añaden y editan en cada página, con los botones ＋ y ✎. La sección decide qué fichas de actividad ve cada persona (las suyas y las de su sección; los administradores ven todas). Quien recibe una cuenta nueva o una contraseña nueva tiene que cambiarla al entrar.</p>
     <p class="aviso" id="aviso-general" hidden></p>
 
 
@@ -87,9 +89,13 @@
             <input id="u-clave" name="clave" type="text" minlength="10" required autocomplete="off">
           </div>
           <div class="form-group">
+            <label for="u-seccion">Sección</label>
+            <select id="u-seccion" name="seccion"><option value="">Sin sección</option></select>
+          </div>
+          <div class="form-group">
             <label for="u-rol">Rol</label>
             <select id="u-rol" name="rol">
-              <option value="cliente">Cliente</option>
+              <option value="scouter">Scouter</option>
               <option value="redes">Redes sociales</option>
               <option value="admin">Administrador</option>
             </select>
@@ -100,7 +106,7 @@
       </form>
       <div class="tabla-envoltorio">
         <table class="tabla">
-          <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Activo</th><th></th></tr></thead>
+          <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th title="Ve las fichas de actividad de su sección">Sección</th><th>Activo</th><th></th></tr></thead>
           <tbody id="usuarios"></tbody>
         </table>
       </div>

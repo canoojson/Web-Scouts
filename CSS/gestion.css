@@ -300,3 +300,31 @@ select:focus {
     padding: 1.25rem;
   }
 }
+
+/* Casilla con texto al lado (p. ej. «Es monitor/a») */
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.4rem;
+  font-weight: 400;
+}
+
+.ayuda-campo {
+  color: #666;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+.pendiente {
+  color: #8a5200;
+}
+
+.enlace-secundario {
+  margin-top: 1rem;
+  text-align: center;
+  font-size: 0.95rem;
+}
+.enlace-secundario a {
+  color: #2C5234;
+}

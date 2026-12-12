@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Crea un usuario desde la terminal (sirve para el primer admin).
-// Uso: node API/crear-usuario.mjs <email> "<nombre>" <cliente|redes|admin>
+// Uso: node API/crear-usuario.mjs <email> "<nombre>" <scouter|redes|admin>
 // La contraseña se pide por teclado (o por la variable CLAVE).
 import { createInterface } from 'node:readline/promises';
 import { abrirBD, crearUsuario, cargarUsuario } from './bd.mjs';
 
-const [email, nombre, rol = 'cliente'] = process.argv.slice(2);
+const [email, nombre, rol = 'scouter'] = process.argv.slice(2);
 if (!email || !nombre) {
-  console.error('Uso: node API/crear-usuario.mjs <email> "<nombre>" <cliente|redes|admin>');
+  console.error('Uso: node API/crear-usuario.mjs <email> "<nombre>" <scouter|redes|admin>');
   process.exit(1);
 }
 

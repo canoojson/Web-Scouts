@@ -44,3 +44,25 @@ function avisar(caja, texto, tipo = 'error') {
   caja.className = `aviso aviso-${tipo}`;
   caja.hidden = !texto;
 }
+
+// Página de la web donde se ve cada apartado (para enlazar a una publicación o ir allí tras publicar).
+const RAIZ_WEB = new URL('../', document.currentScript.src);
+const PAGINAS_SECCION = {
+  castores: 'Pages/Actividades/A_Castores.html',
+  manada: 'Pages/Actividades/A_Manada.html',
+  tropa: 'Pages/Actividades/A_Tropa.html',
+  clan: 'Pages/Actividades/A_Clan.html',
+  grupo: 'Pages/Actividades/A_Grupo.html',
+  inscripcion: 'Pages/Documentos/D_Inscripcion.html',
+  seguro: 'Pages/Documentos/D_Seguro.html',
+  mochila: 'Pages/Documentos/D_CPTM.html',
+  nudos: 'Pages/Documentos/D_Nudos.html',
+  codigos: 'Pages/Documentos/D_Codigos.html',
+  'historia-grupo': 'Pages/Historia/H_Grupo.html',
+  escultismo: 'Pages/Historia/H_Escultismo.html',
+  'historia-secciones': 'Pages/Historia/H_Secciones.html',
+};
+/** URL de la página de un apartado (slug), o null si no tiene. */
+function paginaDeSeccion(slug) {
+  return PAGINAS_SECCION[slug] ? new URL(PAGINAS_SECCION[slug], RAIZ_WEB).href : null;
+}

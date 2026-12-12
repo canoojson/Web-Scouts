@@ -8,4 +8,5 @@
 .hero-castores { background-image: url("../img/imagen1.jpg"); }
 .hero-manada   { background-image: url("../img/imagen2.jpg"); }
 .hero-tropa    { background-image: url("../img/imagen3.jpg"); }
-.hero-clan     { background-image: url("../img/imagen4.JPG"); }
+.hero-clan     { background-image: url("../img/imagen2.jpg"); } /* provisional: imagen4.JPG no existe */
+.hero-grupo    { background-image: url("../img/imagen1.jpg"); }
