@@ -9,11 +9,14 @@
 
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat, readFile, writeFile, unlink } from 'node:fs/promises';
+import { stat, readFile, writeFile, unlink, mkdtemp, rm } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import os from 'node:os';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import {
-  abrirBD, IMAGENES, comprobarClave, HASH_FALSO, sha256, crearUsuario,
+  abrirBD, DATOS, IMAGENES, comprobarClave, HASH_FALSO, sha256, crearUsuario,
   cargarUsuario, hashClave, crearEnlaceClave, puedeVer, puedeGestionar, puedeVerFicha, idSeccionUsuario, SECCIONES_USUARIO,
 } from './bd.mjs';
 import { enviarCorreo, correoConfigurado, emailValido } from './correo.mjs';
@@ -500,6 +503,67 @@ ruta('GET', '/api/fichas/:id', (req, res, u, url, { id }) => {
   json(res, 200, { ...publica(f), datos });
 });
 
+// ---------- Ficha en PDF ----------
+// La página genera el Word y aquí se convierte con LibreOffice: el PDF sale igual que exportar ese Word.
+// Cualquiera puede usarlo (crear fichas es público), así que: solo .docx, máx. 10 MB, de una en una,
+// 20 por hora por IP sin sesión, y en Linux LibreOffice corre sin red (espacio de nombres propio)
+// para que un documento malicioso no pueda pedir nada a internet ni a la red de casa.
+const SOFFICE = process.env.SOFFICE ?? 'soffice';
+const PERFIL_LIBREOFFICE = path.join(DATOS, 'libreoffice'); // perfil reutilizado: arranca más rápido
+const pdfsPorIp = new Map();
+function frenarPdf(ip) {
+  const ahora = Date.now();
+  const e = pdfsPorIp.get(ip);
+  if (!e || ahora - e.desde > 3600_000) { pdfsPorIp.set(ip, { n: 1, desde: ahora }); return; }
+  if (++e.n > 20) fallo(429, 'Has generado muchos PDF seguidos; espera un rato o descarga el Word');
+}
+
+let colaPdf = Promise.resolve();
+function convertirAPdf(docx) {
+  const tarea = colaPdf.then(() => soffice(docx));
+  colaPdf = tarea.catch(() => {});
+  return tarea;
+}
+
+async function soffice(docx) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'ficha-'));
+  try {
+    const entrada = path.join(dir, 'ficha.docx');
+    await writeFile(entrada, docx);
+    const args = ['--headless', '--norestore', '--nolockcheck', '--nologo', '--nodefault',
+      `-env:UserInstallation=${pathToFileURL(PERFIL_LIBREOFFICE).href}`, '--convert-to', 'pdf', '--outdir', dir, entrada];
+    const [orden, ...resto] = process.platform === 'linux'
+      ? ['unshare', '--user', '--map-root-user', '--net', SOFFICE, ...args]
+      : [SOFFICE, ...args];
+    await new Promise((bien, mal) => {
+      const p = spawn(orden, resto, { stdio: ['ignore', 'ignore', 'pipe'], timeout: 90_000, env: { ...process.env, HOME: dir } });
+      let errores = '';
+      p.stderr.on('data', (d) => { errores += d; });
+      p.on('error', (e) => mal(e.code === 'ENOENT' ? new ErrorHttp(503, 'La descarga en PDF no está disponible ahora mismo; descarga el Word') : e));
+      p.on('close', (codigo, senal) => (codigo === 0 ? bien() : mal(new Error(`soffice terminó con ${codigo ?? senal}: ${errores.slice(-300)}`))));
+    });
+    return await readFile(path.join(dir, 'ficha.pdf'));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+ruta('POST', '/api/fichas/pdf', async (req, res, u) => {
+  if (!u) frenarPdf(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  const docx = await leerCuerpo(req, 10_000_000);
+  if (docx.length < 4 || docx.readUInt32LE(0) !== 0x04034b50) fallo(400, 'No es un documento Word');
+  let pdf;
+  try {
+    pdf = await convertirAPdf(docx);
+  } catch (e) {
+    if (e instanceof ErrorHttp) throw e;
+    console.error('Error al convertir una ficha a PDF:', e.message);
+    fallo(502, 'No se ha podido generar el PDF; descarga el Word');
+  }
+  res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': pdf.length, 'cache-control': 'no-store' });
+  res.end(pdf);
+});
+
 // JSON: titulo, datos, autor (nombre, solo sin cuenta; también vale datos.autor). Sin cuenta devuelve también el token para seguir editando.
 ruta('POST', '/api/fichas', async (req, res, u) => {
   if (!u) frenarCreacion(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
@@ -663,6 +727,17 @@ if (!correoConfigurado()) console.log('Correo sin configurar (SMTP_USUARIO/SMTP_
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (ORIGEN?.startsWith('https:')) {
+      // Siempre por https: los navegadores lo recuerdan (HSTS) y no vuelven a probar http.
+      res.setHeader('strict-transport-security', 'max-age=31536000');
+      // Cloudflare cuenta cómo llegó la visita; si fue por http, a https (si no, entrar o publicar
+      // fallaría con «Origen no permitido» y la contraseña viajaría sin cifrar hasta Cloudflare).
+      const porHttp = req.headers['x-forwarded-proto'] === 'http' || /"scheme"\s*:\s*"http"/.test(req.headers['cf-visitor'] ?? '');
+      if (porHttp) {
+        res.writeHead(301, { location: ORIGEN + req.url });
+        return res.end();
+      }
+    }
     // www.<dominio> → <dominio>, para que la sesión y el Origin sean siempre los mismos.
     if (ORIGEN && req.headers.host === `www.${new URL(ORIGEN).host}`) {
       res.writeHead(301, { location: ORIGEN + req.url });

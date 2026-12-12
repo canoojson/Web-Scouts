@@ -196,7 +196,7 @@
 .fichas-app .doc-fila .meta { color: var(--gris); font-size: 13px; }
 .fichas-app .conflicto { border: 2px solid var(--aviso); background: #fff8eb; }
 @media print {
-  .header, .footer, .fichas-barra, .reportar-boton, .fichas-app .lateral, .fichas-app .editor, .fichas-app .vista-cab, .fichas-app .aviso { display: none !important; }
+  .header, .footer, .fichas-barra, .reportar-boton, .boton-nueva, .fichas-app .lateral, .fichas-app .editor, .fichas-app .vista-cab, .fichas-app .aviso { display: none !important; }
   .fichas-app { background: #fff; padding: 0; }
   .fichas-app .app { display: block; padding: 0; }
   .fichas-app .vista { position: static; max-height: none; }

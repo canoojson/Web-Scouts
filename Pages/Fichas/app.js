@@ -626,8 +626,8 @@ document.addEventListener("click", (e) => {
   if (t.id === "btn-lista") { abrirLista(); return; }
   if (t.id === "btn-conf-suyo") { localStorage.removeItem(BORRADOR(docId)); pendiente = false; abrirDoc(docId); return; }
   if (t.id === "btn-conf-mio") { conflicto = null; guardarYa(true); render(); return; }
-  if (t.id === "btn-imprimir") { const v = $("#ver-todo"); const antes = v.checked; v.checked = true; renderPreview(); window.print(); v.checked = antes; renderPreview(); return; }
-  if (t.id === "btn-word" || t.id === "btn-word2") { descargarWord(); return; }
+  if (t.id === "btn-pdf") { descargar("pdf"); return; }
+  if (t.id === "btn-word" || t.id === "btn-word2") { descargar("docx"); return; }
 });
 
 function confirmarBorrado(f, i) {
@@ -735,8 +735,13 @@ function rellenarTablas(xml, tablas, f, i) {
   }
 }
 
-async function descargarWord() {
-  if (!window.JSZip) { aviso("No se ha podido cargar el generador de Word (¿sin conexión?). Usa «Imprimir / PDF»."); return; }
+// formato "docx": el Word tal cual. "pdf": ese mismo Word convertido en el servidor (LibreOffice),
+// así el PDF sale idéntico a exportar el Word.
+async function descargar(formato = "docx") {
+  if (!window.JSZip) { aviso("No se ha podido cargar el generador de documentos (¿sin conexión?). Inténtalo de nuevo en un momento."); return; }
+  const tipo = formato === "pdf" ? "PDF" : "Word";
+  const botones = document.querySelectorAll("#btn-pdf, #btn-word, #btn-word2");
+  botones.forEach((b) => { b.disabled = true; });
   try {
     const zip = await JSZip.loadAsync(PLANTILLA);
     const src = await zip.file("word/document.xml").async("string");
@@ -798,14 +803,23 @@ async function descargarWord() {
     zip.file("word/document.xml", out);
     const blob = await zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     const nombre = (tituloDoc() === "Sin título" ? "ficha-actividad" : tituloDoc()).replace(/[\\/:*?"<>|]+/g, "").trim().slice(0, 60) || "ficha-actividad";
+    let archivo = blob;
+    if (formato === "pdf") {
+      aviso("Generando el PDF…");
+      const r = await fetch("/api/fichas/pdf", { method: "POST", headers: { "content-type": blob.type }, body: blob });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `error ${r.status}`);
+      archivo = await r.blob();
+    }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = `Ficha - ${nombre}.docx`;
+    a.href = URL.createObjectURL(archivo); a.download = `Ficha - ${nombre}.${formato}`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    aviso("Word descargado");
+    aviso(`${tipo} descargado`);
   } catch (err) {
     console.error(err);
-    aviso("Error al generar el Word: " + err.message);
+    aviso(`No se ha podido generar el ${tipo}: ${err.message}`);
+  } finally {
+    botones.forEach((b) => { b.disabled = false; });
   }
 }
 
