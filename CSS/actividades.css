@@ -1,12 +1,4 @@
 /* =====================================================
-   ESTILOS PROPIOS DE LAS PÁGINAS DE ACTIVIDADES
-   Los estilos comunes (cabecera, menú, hero, pie...) están en base.css
+   ESTILOS PROPIOS DE LA PÁGINA DE ACTIVIDADES
+   Los estilos comunes (cabecera, menú, título, pie...) están en base.css
    ===================================================== */
-
-/* ===== IMAGEN DE CABECERA DE CADA SECCIÓN ===== */
-/* Rutas relativas a este CSS */
-.hero-castores { background-image: url("../img/imagen1.jpg"); }
-.hero-manada   { background-image: url("../img/imagen2.jpg"); }
-.hero-tropa    { background-image: url("../img/imagen3.jpg"); }
-.hero-clan     { background-image: url("../img/imagen2.jpg"); } /* provisional: imagen4.JPG no existe */
-.hero-grupo    { background-image: url("../img/imagen1.jpg"); }

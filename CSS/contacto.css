@@ -8,16 +8,16 @@ body {
   background-color: #f4f6f4;
 }
 
-/* ===== HERO CONTACTO ===== */
-.hero-contacto {
-  background-image: url("../img/imagen3.jpg");
+/* El título, del mismo ancho que la tarjeta para que queden alineados. */
+.titulo-pagina {
+  max-width: 980px;
 }
 
 /* ===== TARJETA DEL FORMULARIO ===== */
 .contact-form-section {
   max-width: 980px;
   background: #fff;
-  margin-top: -4rem;           /* se monta sobre la foto de cabecera */
+  margin-top: 2rem;
   margin-bottom: 4rem;
   padding: 0;
   border-radius: 16px;

@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const LIMITE = 12;
   const INTERVALO = 6000; // avance automático (se para al pasar el ratón, al enfocar o al tocar)
   // Imagen de las publicaciones sin fotos: el logo de su sección.
-  const LOGOS = { castores: 'img/castores.png', manada: 'img/manada.png', tropa: 'img/tropa.png', clan: 'img/clan.png', grupo: 'img/logoImpeesa.png' };
+  const LOGOS = { castores: 'img/castores.png', manada: 'img/manada.png', tropa: 'img/tropa.png', clan: 'img/clan.png', grupo: 'img/logoImpeesa.png', actividades: 'img/logoImpeesa.png' };
 
   let publicaciones, secciones, usuario;
   try {
