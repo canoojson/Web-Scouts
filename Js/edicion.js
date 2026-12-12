@@ -10,6 +10,7 @@
 // recargar recibe el slug del apartado donde ha quedado la publicación.
 const iniciarEdicion = (() => {
   const RAIZ = new URL('../', document.currentScript.src);
+  const V = new URL(document.currentScript.src).search; // «?v=…» que pone el servidor: lo heredan los archivos que cargo
   const GRUPOS = { actividades: 'Actividades', documentos: 'Documentos', historia: 'Historia', general: 'General' };
   const TIPOS_IMAGEN = 'image/jpeg,image/png,image/webp,image/avif';
 
@@ -18,7 +19,7 @@ const iniciarEdicion = (() => {
     if (!yo || (yo.rol !== 'redes' && yo.rol !== 'admin')) return (nodo) => nodo;
 
     // Los estilos del editor solo se cargan para quien puede editar.
-    document.head.append(el('link', { rel: 'stylesheet', href: new URL('CSS/edicion.css', RAIZ).href }));
+    document.head.append(el('link', { rel: 'stylesheet', href: new URL('CSS/edicion.css' + V, RAIZ).href }));
 
     const secciones = await api('/api/secciones');
     const tipoDe = (slug) => secciones.find((s) => s.slug === slug)?.tipo;

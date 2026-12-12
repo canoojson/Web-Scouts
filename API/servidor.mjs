@@ -9,7 +9,7 @@
 
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat, writeFile, unlink } from 'node:fs/promises';
+import { stat, readFile, writeFile, unlink } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import {
@@ -610,6 +610,11 @@ const MIME = {
 };
 const OCULTO = /(^|\/)(\.|API\/|datos\/|PHP\/)/;
 
+// Versión de la web: cambia con cada arranque del servidor, y desplegar siempre lo reinicia.
+const VERSION = Date.now().toString(36);
+// href/src de archivos .css o .js propios (sin «:», o sea sin http…, y sin «?» ni «#» ya puestos).
+const ENLACE_LOCAL = /((?:href|src)=")([^"?#:]+\.(?:css|js))"/g;
+
 async function servirEstatico(req, res, url) {
   let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
   if (rel === '' || rel.endsWith('/')) rel += 'index.html';
@@ -620,9 +625,18 @@ async function servirEstatico(req, res, url) {
   if (!st?.isFile()) fallo(404, 'No existe');
   // «no-cache»: el navegador (y Cloudflare) pueden guardarlo, pero preguntan antes de usarlo; si no ha cambiado
   // se responde 304 sin cuerpo. Así, tras desplegar, nadie se queda con JS o CSS viejos.
-  const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+  const html = tipo.startsWith('text/html');
+  const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}${html ? '-' + VERSION : ''}"`;
   const cabeceras = { 'content-type': tipo, 'cache-control': 'no-cache', etag, 'last-modified': st.mtime.toUTCString() };
   if (req.headers['if-none-match'] === etag) { res.writeHead(304, cabeceras); return res.end(); }
+  if (html) {
+    // Cloudflare guarda CSS y JS en su caché varias horas aunque digamos «no-cache». Por eso cada página
+    // enlaza sus CSS y JS con «?v=<versión>»: tras desplegar (y reiniciar) cambia la versión, la dirección
+    // es nueva y nadie recibe estilos o scripts viejos.
+    const cuerpo = Buffer.from((await readFile(abs, 'utf8')).replace(ENLACE_LOCAL, `$1$2?v=${VERSION}"`));
+    res.writeHead(200, { ...cabeceras, 'content-length': cuerpo.length });
+    return res.end(req.method === 'HEAD' ? undefined : cuerpo);
+  }
   res.writeHead(200, { ...cabeceras, 'content-length': st.size });
   if (req.method === 'HEAD') return res.end();
   createReadStream(abs).pipe(res);

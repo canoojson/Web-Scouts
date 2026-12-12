@@ -3,6 +3,7 @@
 // También carga el botón de reportar errores (Js/reportar.js) en todas las páginas.
 (() => {
   const RAIZ = new URL('../', document.currentScript.src); // carpeta raíz de la web
+  const V = new URL(document.currentScript.src).search; // «?v=…» que pone el servidor: lo heredan los archivos que cargo
 
   // Últimos errores de JavaScript, para adjuntarlos a los reportes.
   window.__erroresJS = window.__erroresJS || [];
@@ -14,7 +15,7 @@
   window.addEventListener('unhandledrejection', (e) => anotarError(`Promesa: ${e.reason?.message ?? e.reason}`));
 
   const reportar = document.createElement('script');
-  reportar.src = new URL('Js/reportar.js', RAIZ).href;
+  reportar.src = new URL('Js/reportar.js' + V, RAIZ).href;
   reportar.defer = true;
   document.head.appendChild(reportar);
 
@@ -77,7 +78,7 @@
     // en el resto (portada, contacto, fichas…) se carga aquí, solo para quien puede publicar.
     if ((usuario.rol === 'redes' || usuario.rol === 'admin') && typeof iniciarEdicion === 'undefined') {
       const cargar = (ruta) => new Promise((ok, mal) => {
-        document.head.append(Object.assign(document.createElement('script'), { src: new URL(ruta, RAIZ).href, onload: ok, onerror: mal }));
+        document.head.append(Object.assign(document.createElement('script'), { src: new URL(ruta + V, RAIZ).href, onload: ok, onerror: mal }));
       });
       (async () => {
         if (typeof el === 'undefined') await cargar('Js/util.js');

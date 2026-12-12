@@ -5,10 +5,11 @@
 (() => {
   if (document.getElementById('reportar-boton')) return;
   const RAIZ = new URL('../', document.currentScript.src);
+  const V = new URL(document.currentScript.src).search; // «?v=…» que pone el servidor: lo heredan los archivos que cargo
 
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = new URL('CSS/reportar.css', RAIZ).href;
+  css.href = new URL('CSS/reportar.css' + V, RAIZ).href;
   document.head.appendChild(css);
 
   const crear = (etiqueta, atributos = {}, ...hijos) => {
