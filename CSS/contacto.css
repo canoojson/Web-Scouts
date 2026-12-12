@@ -1,10 +1,11 @@
 /* =====================================================
    ESTILOS PROPIOS DE LA PÁGINA DE CONTACTO
    Los estilos comunes (cabecera, menú, hero, pie...) están en base.css
+   Colores de la web: verde #2C5234 (oscuro #1B3320), amarillo #FFD700.
    ===================================================== */
 
 body {
-  background-color: #f8f8f8;
+  background-color: #f4f6f4;
 }
 
 /* ===== HERO CONTACTO ===== */
@@ -12,199 +13,328 @@ body {
   background-image: url("../img/imagen3.jpg");
 }
 
-/* ===== FORMULARIO ===== */
+/* ===== TARJETA DEL FORMULARIO ===== */
 .contact-form-section {
-  max-width: 1100px;
+  max-width: 980px;
   background: #fff;
-  margin-top: 2rem;
-  margin-bottom: 3rem;
-  padding: 3rem 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.1);
+  margin-top: -4rem;           /* se monta sobre la foto de cabecera */
+  margin-bottom: 4rem;
+  padding: 0;
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(27, 51, 32, 0.15);
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
 }
 
-.contact-form-section h2 {
-  text-align: center;
-  color: #2C5234;
-  margin-bottom: 1.5rem;
+.contacto-cabecera {
+  background: #2C5234;
+  color: #fff;
+  padding: 2rem 2.5rem 1.75rem;
+  border-bottom: 4px solid #FFD700;
+}
+.contacto-cabecera h2 {
+  font-size: 1.8rem;
+  margin-bottom: 0.25rem;
+}
+.contacto-cabecera p {
+  opacity: 0.9;
+}
+.contacto-cabecera[hidden] {
+  display: none;
 }
 
 .contact-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 2rem;
+  padding: 2rem 2.5rem 2.5rem;
+}
+.contact-form[hidden] {
+  display: none;
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-}
-
-label {
-  font-weight: 600;
-  margin-bottom: 0.3rem;
-}
-
-input,
-textarea {
-  padding: 0.8rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  font: inherit;
-  resize: none;
-}
-
-input:focus,
-textarea:focus {
-  outline: none;
-  border-color: #2C5234;
-  box-shadow: 0 0 5px rgba(44, 82, 52, 0.4);
-}
-
-.contact-form .cta-button {
-  align-self: center;
-  padding: 0.8rem 2rem;
-}
-
-.contact-form .cta-button:hover {
-  background-color: #2C5234;
-  color: #fff;
-}
-
-/* ===== RESPONSIVE ===== */
-@media (max-width: 768px) {
-  .contact-form-section {
-    padding: 2rem 1.25rem;
-  }
-}
-
-/* ===== MOTIVO DEL CONTACTO (tarjetas, Js/contacto.js) ===== */
-.motivos {
+/* ===== PASOS ===== */
+.paso {
   border: 0;
   padding: 0;
   margin: 0;
+  min-width: 0;
+}
+.paso[hidden],
+#final[hidden],
+.gracias[hidden] {
+  display: none;
+}
+#campos {
+  border-top: 1px solid #e6ece7;
+  padding-top: 2rem;
+  scroll-margin-top: 90px; /* que la cabecera fija no tape el título */
+}
+.paso-titulo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1B3320;
+  margin-bottom: 1.25rem;
+  padding: 0;
+}
+.paso-titulo small {
+  flex-basis: 100%;
+  padding-left: 2.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #2C5234;
+}
+.paso-numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #FFD700;
+  color: #1B3320;
+  font-size: 1rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* ===== MOTIVOS (tarjetas) ===== */
+.motivos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 0.9rem;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
 }
 .motivo {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  padding: 1rem 1.1rem 1rem 2.9rem;
-  border: 2px solid #dfe6e0;
-  border-radius: 10px;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1rem 1.25rem;
+  background: #fff;
+  border: 2px solid #e3e9e4;
+  border-radius: 14px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
   cursor: pointer;
-  font-weight: normal;
-  margin: 0;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s, background-color 0.25s;
 }
 .motivo:hover {
-  border-color: #9fb8a5;
+  transform: translateY(-4px);
+  box-shadow: 0 10px 22px rgba(27, 51, 32, 0.14);
+  border-color: #b9cbbd;
 }
 .motivo input {
+  /* oculto pero accesible con teclado */
   position: absolute;
-  left: 1rem;
-  top: 1.15rem;
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: #2C5234;
+  opacity: 0;
+  pointer-events: none;
 }
-.motivo:has(input:checked) {
-  border-color: #2C5234;
-  background: #f1f6f2;
-}
-.motivo:has(input:focus-visible) {
-  outline: 3px solid #FFD700;
-  outline-offset: 2px;
+.motivo-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: #eef3ef;
+  color: #2C5234;
+  transition: background-color 0.25s, color 0.25s;
 }
 .motivo-titulo {
   font-weight: 700;
   color: #1B3320;
+  line-height: 1.3;
 }
 .motivo-descripcion {
-  font-size: 0.9rem;
-  color: #555;
+  font-size: 0.88rem;
+  color: #5b665d;
+  line-height: 1.45;
+}
+.motivo:has(input:checked) {
+  background: #2C5234;
+  border-color: #2C5234;
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(27, 51, 32, 0.28);
+}
+.motivo:has(input:checked) .motivo-icono {
+  background: #FFD700;
+  color: #1B3320;
+}
+.motivo:has(input:checked) .motivo-titulo {
+  color: #fff;
+}
+.motivo:has(input:checked) .motivo-descripcion {
+  color: rgba(255, 255, 255, 0.85);
+}
+.motivo:has(input:focus-visible) {
+  outline: 3px solid #FFD700;
+  outline-offset: 3px;
 }
 
 /* ===== CAMPOS ===== */
-.campos {
+.rejilla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem 1.5rem;
+}
+.rejilla > .ancho {
+  grid-column: 1 / -1;
+}
+.form-group {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  border-top: 1px solid #e5e5e5;
-  padding-top: 1.5rem;
-  margin-top: 0.5rem;
+  min-width: 0;
 }
-.campos[hidden], #final[hidden], .gracias[hidden] {
-  display: none;
-}
-.campos h3 {
-  color: #2C5234;
+.form-group > label,
+.grupo-opciones legend {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #1B3320;
+  margin-bottom: 0.4rem;
+  padding: 0;
 }
 .etiqueta-campo small {
   font-weight: normal;
-  color: #777;
+  color: #8a948c;
+}
+.contact-form input:not([type="radio"]):not([type="checkbox"]),
+.contact-form textarea {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  background: #f7f9f7;
+  border: 1.5px solid #dfe6e0;
+  border-radius: 10px;
+  font: inherit;
+  color: #222;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+.contact-form textarea {
+  resize: vertical;
+  min-height: 7.5rem;
+}
+.contact-form input:not([type="radio"]):not([type="checkbox"]):hover,
+.contact-form textarea:hover {
+  border-color: #b9cbbd;
+}
+.contact-form input:not([type="radio"]):not([type="checkbox"]):focus,
+.contact-form textarea:focus {
+  outline: none;
+  background: #fff;
+  border-color: #2C5234;
+  box-shadow: 0 0 0 4px rgba(44, 82, 52, 0.15);
 }
 .ayuda-campo {
-  color: #666;
+  color: #6b766d;
   font-size: 0.85rem;
-  margin-top: 0.3rem;
+  margin-top: 0.35rem;
 }
+
+/* Opciones (Sí/No, secciones) como botones redondeados */
 .grupo-opciones {
   border: 0;
   padding: 0;
   margin: 0;
-}
-.grupo-opciones legend {
-  font-weight: 600;
-  margin-bottom: 0.4rem;
-  padding: 0;
+  min-width: 0;
 }
 .opciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
+  gap: 0.6rem;
 }
 .opcion {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-weight: normal;
-  margin: 0;
+  padding: 0.5rem 1.1rem;
+  border: 1.5px solid #dfe6e0;
+  border-radius: 999px;
+  background: #f7f9f7;
+  font-size: 0.95rem;
   cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.opcion:hover {
+  border-color: #2C5234;
 }
 .opcion input {
-  accent-color: #2C5234;
-  width: 1.05rem;
-  height: 1.05rem;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
-select,
-input[type="date"] {
-  font: inherit;
+.opcion:has(input:checked) {
+  background: #2C5234;
+  border-color: #2C5234;
+  color: #fff;
+  font-weight: 600;
+}
+.opcion:has(input:checked)::before {
+  content: "✓";
+  margin-right: 0.4rem;
+  color: #FFD700;
+}
+.opcion:has(input:focus-visible) {
+  outline: 3px solid #FFD700;
+  outline-offset: 2px;
 }
 
-/* ===== CONSENTIMIENTO, ENVÍO Y AVISOS ===== */
+/* ===== CONSENTIMIENTO Y ENVÍO ===== */
 #final {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: -0.5rem;
 }
 .consentimiento {
+  align-self: stretch;
   display: flex;
-  gap: 0.6rem;
+  gap: 0.75rem;
   align-items: flex-start;
-  font-weight: normal;
+  padding: 1rem 1.25rem;
+  background: #f1f6f2;
+  border-radius: 10px;
   font-size: 0.95rem;
+  cursor: pointer;
 }
 .consentimiento input {
-  margin-top: 0.3rem;
+  margin-top: 0.2rem;
+  width: 1.15rem;
+  height: 1.15rem;
   accent-color: #2C5234;
-  width: 1.05rem;
-  height: 1.05rem;
   flex-shrink: 0;
 }
+.boton-enviar {
+  padding: 0.95rem 2.75rem;
+  font-size: 1.05rem;
+  box-shadow: 0 4px 14px rgba(255, 215, 0, 0.45);
+}
+.contact-form .boton-enviar:hover:not(:disabled) {
+  background-color: #2C5234;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(44, 82, 52, 0.35);
+}
+.boton-enviar:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.alternativa {
+  text-align: center;
+  font-size: 0.9rem;
+  color: #6b766d;
+  margin-top: -0.5rem;
+}
+.alternativa a {
+  color: #2C5234;
+  font-weight: 600;
+}
+
 .trampa {
   position: absolute;
   left: -9999px;
@@ -212,17 +342,10 @@ input[type="date"] {
   height: 1px;
   opacity: 0;
 }
-.solo-lectores {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 .aviso {
+  align-self: stretch;
   padding: 0.75rem 1rem;
-  border-radius: 6px;
+  border-radius: 10px;
   margin: 0;
 }
 .aviso-error {
@@ -234,24 +357,111 @@ input[type="date"] {
   color: #1B3320;
 }
 .cargando {
-  color: #666;
+  grid-column: 1 / -1;
+  color: #6b766d;
 }
+
+/* ===== MENSAJE ENVIADO ===== */
 .gracias {
   text-align: center;
-  padding: 1.5rem 0;
-}
-.gracias h3 {
-  color: #2C5234;
-  font-size: 1.5rem;
-  margin-bottom: 0.5rem;
+  padding: 3.5rem 2rem;
 }
 .gracias:focus {
   outline: none;
 }
-.contact-form[hidden],
-.contact-form-section h2[hidden] {
-  display: none;
+.gracias-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: #2C5234;
+  color: #FFD700;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 0 0 8px #eef3ef;
 }
-.campos {
-  scroll-margin-top: 90px; /* que la cabecera fija no tape el título del formulario */
+.gracias h3 {
+  color: #1B3320;
+  font-size: 1.6rem;
+  margin-bottom: 0.5rem;
+}
+.gracias p {
+  color: #555;
+  margin-bottom: 1.75rem;
+}
+.gracias .cta-button:hover {
+  background-color: #2C5234;
+  color: #fff;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  .motivos {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .contact-form-section {
+    margin-top: -2rem;
+    border-radius: 12px;
+  }
+  .contacto-cabecera {
+    padding: 1.5rem 1.25rem 1.25rem;
+  }
+  .contacto-cabecera h2 {
+    font-size: 1.5rem;
+  }
+  .contact-form {
+    padding: 1.5rem 1.25rem 2rem;
+  }
+  .motivos {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  /* En móvil, tarjetas en horizontal: icono a la izquierda */
+  .motivo {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 1rem;
+    row-gap: 0.15rem;
+    text-align: left;
+    align-items: center;
+    padding: 1rem;
+  }
+  .motivo-icono {
+    grid-row: 1 / 3;
+    width: 3rem;
+    height: 3rem;
+  }
+  .motivo:hover,
+  .motivo:has(input:checked) {
+    transform: none;
+  }
+  .rejilla {
+    grid-template-columns: 1fr;
+  }
+  .boton-enviar {
+    align-self: stretch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motivo,
+  .motivo-icono,
+  .opcion,
+  .contact-form input,
+  .contact-form textarea {
+    transition: none;
+  }
+}
+
+/* La pregunta larga se parte a la derecha del número, sin dejarlo solo en una línea */
+legend.paso-titulo {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  line-height: 1.35;
+}
+legend.paso-titulo .paso-numero {
+  margin-top: -0.2rem;
 }

@@ -78,13 +78,18 @@
 
   <!-- FORMULARIO (lo pinta Js/contacto.js según el motivo; se envía a scouts@ por correo) -->
   <section class="contact-form-section container" id="formulario">
-    <h2>¿Por qué quieres contactar con nosotros?</h2>
+    <header class="contacto-cabecera">
+      <h2>Escríbenos</h2>
+      <p>Cuéntanos qué necesitas y te responderemos a tu correo lo antes posible.</p>
+    </header>
     <form id="form-contacto" class="contact-form" novalidate>
-      <fieldset class="motivos" id="motivos">
-        <legend class="solo-lectores">Motivo del contacto</legend>
-        <p class="cargando">Cargando…</p>
+      <fieldset class="paso" id="paso-motivo">
+        <legend class="paso-titulo"><span class="paso-numero">1</span> ¿Por qué quieres contactar con nosotros?</legend>
+        <div class="motivos" id="motivos">
+          <p class="cargando">Cargando…</p>
+        </div>
       </fieldset>
-      <div id="campos" class="campos" hidden></div>
+      <div class="paso" id="campos" hidden></div>
       <div id="final" hidden>
         <label class="consentimiento">
           <input type="checkbox" name="acepto" required>
@@ -92,12 +97,17 @@
         </label>
         <input type="text" name="web" class="trampa" tabindex="-1" autocomplete="off" aria-hidden="true">
         <p class="aviso" id="aviso" hidden></p>
-        <button type="submit" class="cta-button">Enviar mensaje</button>
+        <button type="submit" class="cta-button boton-enviar">Enviar mensaje</button>
       </div>
+      <p class="alternativa">¿Prefieres el correo de siempre? Escríbenos a <a href="mailto:scouts@impeesa243.org">scouts@impeesa243.org</a></p>
     </form>
     <div id="gracias" class="gracias" hidden tabindex="-1">
+      <span class="gracias-icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </span>
       <h3>¡Mensaje enviado!</h3>
       <p>Gracias por escribirnos. Te responderemos lo antes posible a tu correo electrónico.</p>
+      <a class="cta-button" href="../index.html">Volver al inicio</a>
     </div>
   </section>
 

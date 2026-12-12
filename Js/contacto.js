@@ -9,6 +9,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   const aviso = document.getElementById('aviso');
   const gracias = document.getElementById('gracias');
 
+  // Iconos de cada motivo (trazos sencillos, color heredado).
+  const ICONOS = {
+    inscribir: '<circle cx="12" cy="6.5" r="3"/><path d="M6.5 21v-5.5a5.5 5.5 0 0 1 11 0V21"/><path d="M9.5 21v-4M14.5 21v-4"/>',
+    scouter: '<path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z"/>',
+    actividad: '<path d="M12 3L2.5 20h19L12 3z"/><path d="M12 3v17M8.5 20l3.5-6 3.5 6"/>',
+    otro: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/>',
+  };
+  const icono = (id) => {
+    const span = el('span', { class: 'motivo-icono', 'aria-hidden': 'true' });
+    span.innerHTML = `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONOS[id] ?? ICONOS.otro}</svg>`;
+    return span;
+  };
+
   let formulario;
   try {
     formulario = await api('/api/contacto/formulario');
@@ -20,9 +33,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---------- Motivos ----------
   motivos.replaceChildren(
-    el('legend', { class: 'solo-lectores' }, 'Motivo del contacto'),
     ...Object.entries(formulario).map(([id, m]) =>
       el('label', { class: 'motivo' },
+        icono(id),
         el('input', { type: 'radio', name: 'motivo', value: id, required: true, onchange: () => {
           mostrar(id);
           // En pantallas pequeñas los campos quedan debajo de las tarjetas: se baja hasta ellos.
@@ -58,12 +71,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     return el('div', { class: 'form-group' }, el('label', { for: id }, etiqueta), control, ayuda);
   }
 
+  // Rejilla de dos columnas: textos largos y grupos de opciones a todo el ancho; si un campo corto
+  // se quedaría solo en su fila (antes de uno ancho o al final), también ocupa todo el ancho.
+  function repartir(nodos) {
+    // Sí/No cabe en media fila; las listas de opciones largas, no.
+    const ancho = (n) => (n.matches('fieldset') && n.querySelectorAll('input').length > 2) || !!n.querySelector('textarea');
+    let sueltos = [];
+    const cerrar = () => { if (sueltos.length % 2) sueltos.at(-1).classList.add('ancho'); sueltos = []; };
+    for (const n of nodos) {
+      if (ancho(n)) { n.classList.add('ancho'); cerrar(); } else sueltos.push(n);
+    }
+    cerrar();
+    return nodos;
+  }
+
   let elegido = null;
   function mostrar(id) {
     // Lo ya escrito en campos con el mismo nombre (nombre, email, teléfono…) se conserva al cambiar de motivo.
     const antes = Object.fromEntries([...campos.querySelectorAll('input:not([type=radio]):not([type=checkbox]), textarea')].map((i) => [i.name, i.value]));
     elegido = id;
-    campos.replaceChildren(el('h3', {}, formulario[id].titulo), ...formulario[id].campos.map(campo));
+    campos.replaceChildren(
+      el('h3', { class: 'paso-titulo' }, el('span', { class: 'paso-numero' }, '2'), 'Cuéntanos', el('small', {}, formulario[id].titulo)),
+      el('div', { class: 'rejilla' }, repartir(formulario[id].campos.map(campo))));
     for (const [nombre, valor] of Object.entries(antes)) if (form.elements[nombre] && 'value' in form.elements[nombre]) form.elements[nombre].value = valor;
     campos.hidden = false;
     final.hidden = false;
@@ -96,7 +125,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       await api('/api/contacto', { method: 'POST', json: datos });
       form.hidden = true;
-      form.parentElement.querySelector('h2').hidden = true;
+      document.querySelector('.contacto-cabecera').hidden = true;
       gracias.hidden = false;
       gracias.focus();
     } catch (err) {
