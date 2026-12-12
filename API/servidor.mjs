@@ -166,9 +166,11 @@ function cargarPub(id) {
   return p;
 }
 
-function seccionPorSlug(slug) {
-  const s = bd.prepare('SELECT id FROM secciones WHERE slug = ?').get(String(slug ?? ''));
+function seccionPorSlug(slug, { paraPublicar = false } = {}) {
+  const s = bd.prepare('SELECT id, grupo FROM secciones WHERE slug = ?').get(String(slug ?? ''));
   if (!s) fallo(400, 'Sección no válida');
+  // Castores, Manada, Tropa y Clan son solo la sección de los usuarios: las actividades van todas a «Actividades».
+  if (paraPublicar && s.grupo === 'secciones') fallo(400, 'Las actividades se publican en «Actividades»');
   return s.id;
 }
 
@@ -275,7 +277,7 @@ ruta('GET', '/api/salud', (req, res) => {
 });
 
 ruta('GET', '/api/secciones', (req, res) =>
-  json(res, 200, bd.prepare('SELECT slug, nombre, grupo, tipo FROM secciones ORDER BY orden').all()));
+  json(res, 200, bd.prepare(`SELECT slug, nombre, grupo, tipo FROM secciones WHERE grupo != 'secciones' ORDER BY orden`).all()));
 
 ruta('GET', '/api/publicaciones', (req, res, u, url) => {
   const donde = [], args = [];
@@ -309,7 +311,7 @@ ruta('GET', '/api/publicaciones/:id', (req, res, u, url, { id }) => {
 ruta('POST', '/api/publicaciones', async (req, res, u) => {
   if (!puedeGestionar(u)) fallo(u ? 403 : 401, 'Solo la comisión de redes puede publicar');
   const f = await leerFormulario(req);
-  const seccionId = seccionPorSlug(f.get('seccion'));
+  const seccionId = seccionPorSlug(f.get('seccion'), { paraPublicar: true });
   const datos = [
     seccionId, u.id, tituloValido(f.get('titulo')), String(f.get('texto') ?? ''),
     visibilidadValida(f.get('visibilidad') ?? 'miembros'), fechaValida(f.get('fecha')),
@@ -329,7 +331,7 @@ ruta('PATCH', '/api/publicaciones/:id', async (req, res, u, url, { id }) => {
   const p = cargarPub(id);
   if (!puedeGestionar(u)) fallo(u ? 403 : 401, 'No puedes editar esta publicación');
   const c = await leerJSON(req);
-  const seccionId = c.seccion !== undefined ? seccionPorSlug(c.seccion) : p.seccion_id;
+  const seccionId = c.seccion !== undefined ? seccionPorSlug(c.seccion, { paraPublicar: true }) : p.seccion_id;
   bd.prepare(
     `UPDATE publicaciones SET seccion_id = ?, titulo = ?, texto = ?, visibilidad = ?, fecha = ?,
      editado_en = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?`,

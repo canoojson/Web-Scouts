@@ -26,80 +26,12 @@ body {
   font-weight: 600;
 }
 
-/* ===== FILTROS POR SECCIÓN ===== */
-.filtros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1rem 0 2rem;
-}
-
-.filtros button {
-  font: inherit;
-  padding: 0.4rem 1rem;
-  border-radius: 20px;
-  border: 1px solid #2C5234;
-  background: #fff;
-  color: #2C5234;
-  cursor: pointer;
-}
-
-.filtros button:hover,
-.filtros button.activo {
-  background: #2C5234;
-  color: #fff;
-}
-
-/* ===== PUBLICACIONES ===== */
-.publicacion {
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.publicacion h2 {
-  color: #2C5234;
-  overflow-wrap: anywhere;
-  font-size: 1.4rem;
-}
-
-.publicacion .meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  color: #666;
-  font-size: 0.9rem;
-  margin-bottom: 0.75rem;
-}
-
-.etiqueta-seccion,
-.etiqueta-miembros {
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0.1rem 0.6rem;
-  border-radius: 10px;
-  background: #e6f2e8;
-  color: #2C5234;
-}
-
-.etiqueta-miembros {
-  background: #fff6cc;
-  color: #6b5800;
-}
-
-.publicacion .texto {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  margin-bottom: 1rem;
-}
-
+/* ===== CUADRÍCULA DE FOTOS ===== */
 .fotos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.6rem;
+  margin-top: 1.5rem;
 }
 
 .foto {
@@ -134,4 +66,50 @@ body {
 
 #mas[hidden] {
   display: none;
+}
+
+/* ===== BORRAR FOTO (solo redes y administración) ===== */
+.celda {
+  position: relative;
+}
+
+.celda .foto {
+  width: 100%;
+}
+
+.borrar-foto {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.25rem 0.55rem;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.celda:hover .borrar-foto,
+.borrar-foto:focus-visible,
+.borrar-foto.confirmar {
+  opacity: 1;
+}
+
+/* En pantallas táctiles no hay "hover": la papelera se ve siempre. */
+@media (hover: none) {
+  .borrar-foto { opacity: 1; }
+}
+
+.borrar-foto.confirmar {
+  background: #b3261e;
+  color: #fff;
+  font-weight: 600;
+}
+
+.borrar-foto:disabled {
+  cursor: wait;
 }

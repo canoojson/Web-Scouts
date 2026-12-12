@@ -5,7 +5,7 @@
 
 /* ===== PUBLICACIÓN ===== */
 main.container {
-  margin-top: 3rem;
+  margin-top: 2rem;
   margin-bottom: 3rem;
   min-height: 35vh; /* que el pie no suba a media pantalla si aún no hay contenido */
 }

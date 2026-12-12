@@ -154,48 +154,23 @@ body > * {
   display: block;
 }
 
-/* ===== HERO DE LAS SUBPÁGINAS ===== */
-/* La imagen de cada página se define en su CSS propio */
-.hero-seccion {
-  position: relative;
-  height: 45vh;
-  min-height: 300px;
-  background-image: url("../img/imagen1.jpg"); /* Imagen por defecto */
-  background-size: cover;
-  background-position: center;
+/* ===== TÍTULO DE LAS SUBPÁGINAS ===== */
+/* Sin foto: la única cabecera con fotos es el carrusel de la portada. */
+.titulo-pagina {
+  padding-top: 2.5rem;
 }
 
-.hero-seccion::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(0,0,0,0.45);
+.titulo-pagina h1 {
+  color: #2C5234;
+  font-size: 2.2rem;
+  margin-bottom: 0.4rem;
 }
 
-.hero-seccion .hero-overlay {
-  position: relative;
-  z-index: 2;
-  color: #fff;
-  text-align: center;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-}
-
-.hero-seccion .hero-content {
-  max-width: 850px;
-}
-
-.hero-seccion .hero-content h1 {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-}
-
-.hero-seccion .hero-content p {
-  font-size: 1.3rem;
+.titulo-pagina p {
+  color: #555;
+  font-size: 1.1rem;
   line-height: 1.6;
+  max-width: 850px;
 }
 
 /* ===== BOTÓN PRINCIPAL ===== */
@@ -376,12 +351,12 @@ body > * {
     color: #FFD700;
   }
 
-  .hero-seccion .hero-content h1 {
-    font-size: 2.2rem;
+  .titulo-pagina h1 {
+    font-size: 1.8rem;
   }
 
-  .hero-seccion .hero-content p {
-    font-size: 1.1rem;
+  .titulo-pagina p {
+    font-size: 1rem;
   }
 }
 
