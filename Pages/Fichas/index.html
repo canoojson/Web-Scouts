@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fichas de actividad - Grupo Scout Impeesa 243</title>
+  <meta name="description" content="Herramienta para preparar fichas de actividad scout: plantilla del grupo, riesgos Kotick y Programa Educativo ASDE.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2C5234">
+
+  <link rel="icon" href="../../img/logoImpeesa.png" type="image/png">
+  <link rel="stylesheet" href="../../CSS/base.css">
+  <link rel="stylesheet" href="fichas.css">
+  <script src="../../Js/menu.js" defer></script>
+  <script src="../../Js/sesion.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+  <header class="header">
+  <div class="container header-container">
+    <img src="../../img/imagenEncabezado.png" alt="Logo del Grupo Scout Impeesa 243" class="logo">
+
+    <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-principal">☰</button>
+
+    <nav class="nav" id="menu-principal">
+      <a href="../../index.html">Inicio</a>
+
+      <div class="dropdown">
+        <a href="#">Actividades</a>
+        <div class="dropdown-content">
+          <a href="../Actividades/A_Castores.html">Castores</a>
+          <a href="../Actividades/A_Manada.html">Manada</a>
+          <a href="../Actividades/A_Tropa.html">Tropa</a>
+          <a href="../Actividades/A_Clan.html">Clan</a>
+          <a href="../Actividades/A_Grupo.html">Grupo</a>
+        </div>
+      </div>
+
+      <div class="dropdown">
+        <a href="#">Historia</a>
+        <div class="dropdown-content">
+            <a href="../Historia/H_Grupo.html">Grupo</a>
+            <a href="../Historia/H_Escultismo.html">Escultismo</a>
+            <a href="../Historia/H_Secciones.html">Secciones</a>
+        </div>
+      </div>
+
+      <div class="dropdown">
+        <a href="#">Documentos</a>
+        <div class="dropdown-content">
+          <a href="../Documentos/D_Inscripcion.html">Inscripción</a>
+          <a href="../Documentos/D_Seguro.html">Seguro</a>
+          <a href="../Documentos/D_CPTM.html">Cómo preparar tu mochila</a>
+          <a href="../Documentos/D_Nudos.html">Nudos</a>
+          <a href="../Documentos/D_Codigos.html">Códigos</a>
+          <a href="../Fichas/index.html">Fichas de actividad</a>
+        </div>
+      </div>
+
+      <a href="../Galeria/galeria.html">Galería</a>
+      <a href="../Contacto.html">Contacto</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="fichas-app">
+    <div class="fichas-barra">
+      <div>
+        <h1>Fichas de actividad</h1>
+        <div class="titulo-doc" id="titulo-doc">Plantilla del grupo + riesgos Kotick + Programa Educativo ASDE</div>
+      </div>
+      <div class="acciones" id="acciones-editor" hidden>
+        <span class="guardado" id="guardado" role="status"></span>
+        <button id="btn-lista" class="sec" type="button">← Documentos</button>
+        <button id="btn-imprimir" class="sec" type="button">Imprimir / PDF</button>
+        <button id="btn-word" type="button">Descargar Word</button>
+      </div>
+    </div>
+
+    <section class="lista-docs" id="vista-lista" hidden></section>
+
+    <div class="app" id="vista-editor" hidden>
+      <aside class="lateral">
+        <h2>Documento</h2>
+        <nav id="nav-doc"></nav>
+        <h2>Fichas</h2>
+        <nav id="nav-fichas"></nav>
+        <button id="btn-add-ficha" class="sec ancho" type="button">＋ Añadir ficha</button>
+        <p class="nota">Se guarda solo mientras escribes.</p>
+      </aside>
+
+      <section class="editor" id="editor"></section>
+
+      <section class="vista" aria-label="Vista previa">
+        <div class="vista-cab">
+          <span>Vista previa</span>
+          <label class="chk-mini"><input type="checkbox" id="ver-todo"> Documento completo</label>
+        </div>
+        <div class="hoja" id="preview"></div>
+      </section>
+    </div>
+
+    <div id="aviso" class="aviso" role="status" hidden></div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2025 Grupo Scout Impeesa 243 de Burjassot · Todos los derechos reservados</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="CSS/index.css">
   <script src="Js/menu.js" defer></script>
   <script src="Js/sesion.js" defer></script>
+  <script src="Js/util.js" defer></script>
+  <script src="Js/ultimas.js" defer></script>
 </head>
 
 <body>
@@ -35,6 +37,7 @@
             <a href="Pages/Actividades/A_Manada.html">Manada</a>
             <a href="Pages/Actividades/A_Tropa.html">Tropa</a>
             <a href="Pages/Actividades/A_Clan.html">Clan</a>
+            <a href="Pages/Actividades/A_Grupo.html">Grupo</a>
           </div>
         </div>
         <div class="dropdown">
@@ -53,6 +56,7 @@
             <a href="Pages/Documentos/D_CPTM.html">Cómo preparar tu mochila</a>
             <a href="Pages/Documentos/D_Nudos.html">Nudos</a>
             <a href="Pages/Documentos/D_Codigos.html">Códigos</a>
+            <a href="Pages/Fichas/index.html">Fichas de actividad</a>
           </div>
         </div>
         <a href="Pages/Galeria/galeria.html">Galería</a>
@@ -67,7 +71,7 @@
     <div class="hero-content">
       <h1>Grupo Scout Impeesa 243</h1>
       <p>Descubre la aventura, la naturaleza y los valores del escultismo en Burjassot.</p>
-      <a href="Pages/Documentos/D_Inscripcion.html" class="cta-button">Únete a nosotros</a>
+      <a href="Pages/Contacto.html#formulario" class="cta-button">Únete a nosotros</a>
     </div>
   </div>
 </section>
@@ -80,6 +84,18 @@
     <h2>¿Quiénes somos?</h2>
     <p>Somos el Grupo Scout Impeesa 243 de Burjassot, una comunidad educativa basada en el escultismo. 
       Promovemos el desarrollo personal, la vida en la naturaleza y la participación activa de niños, jóvenes y adultos.</p>
+  </section>
+
+  <!-- ÚLTIMAS PUBLICACIONES (las rellena Js/ultimas.js) -->
+  <section class="ultimas container" id="ultimas" aria-labelledby="ultimas-titulo" hidden>
+    <div class="ultimas-cabecera">
+      <h2 id="ultimas-titulo">Últimas publicaciones</h2>
+      <div class="ultimas-controles">
+        <button type="button" class="ultimas-anterior" aria-label="Publicaciones anteriores">‹</button>
+        <button type="button" class="ultimas-siguiente" aria-label="Más publicaciones">›</button>
+      </div>
+    </div>
+    <ul class="ultimas-pista" aria-label="Últimas publicaciones"></ul>
   </section>
 
   <!-- SECCIÓN DE ACTIVIDADES -->
