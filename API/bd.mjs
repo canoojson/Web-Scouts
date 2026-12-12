@@ -27,16 +27,27 @@ function migrar(bd) {
     .map((f) => ({ n: Number(f.slice(0, 3)), f }))
     .filter(({ n }) => n > actual)
     .sort((a, b) => a.n - b.n);
-  for (const { n, f } of pendientes) {
-    bd.exec('BEGIN');
-    try {
-      bd.exec(readFileSync(path.join(dir, f), 'utf8'));
-      bd.exec(`PRAGMA user_version = ${n}`);
-      bd.exec('COMMIT');
-    } catch (e) {
-      bd.exec('ROLLBACK');
-      throw new Error(`Migración ${f}: ${e.message}`);
+  if (!pendientes.length) return;
+  // Sin claves foráneas mientras migra, para poder rehacer tablas (procedimiento recomendado por SQLite:
+  // con ellas activas, borrar la tabla vieja borraría en cascada lo que la referencia).
+  // Antes de confirmar se comprueba que no ha quedado ninguna referencia rota.
+  bd.exec('PRAGMA foreign_keys = OFF');
+  try {
+    for (const { n, f } of pendientes) {
+      bd.exec('BEGIN');
+      try {
+        bd.exec(readFileSync(path.join(dir, f), 'utf8'));
+        const rotas = bd.prepare('PRAGMA foreign_key_check').all();
+        if (rotas.length) throw new Error(`deja ${rotas.length} referencias rotas (${rotas[0].table} → ${rotas[0].parent})`);
+        bd.exec(`PRAGMA user_version = ${n}`);
+        bd.exec('COMMIT');
+      } catch (e) {
+        bd.exec('ROLLBACK');
+        throw new Error(`Migración ${f}: ${e.message}`);
+      }
     }
+  } finally {
+    bd.exec('PRAGMA foreign_keys = ON');
   }
 }
 
@@ -65,17 +76,34 @@ export const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
 // ---------- Usuarios ----------
 
-export function crearUsuario(bd, { email, nombre, clave, rol = 'cliente' }) {
+export function crearUsuario(bd, { email, nombre, clave, rol = 'scouter', seccion = null, cambiarClave = false }) {
   if (!email || !nombre || !clave) throw new Error('Faltan email, nombre o clave');
   if (String(clave).length < 10) throw new Error('La clave debe tener al menos 10 caracteres');
   const { lastInsertRowid } = bd
-    .prepare('INSERT INTO usuarios (email, nombre, hash_clave, rol) VALUES (?, ?, ?, ?)')
-    .run(String(email).trim(), String(nombre).trim(), hashClave(clave), rol);
+    .prepare('INSERT INTO usuarios (email, nombre, hash_clave, rol, seccion_id, debe_cambiar_clave) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(String(email).trim(), String(nombre).trim(), hashClave(clave), rol, idSeccionUsuario(bd, seccion), cambiarClave ? 1 : 0);
   return Number(lastInsertRowid);
 }
 
-export const cargarUsuario = (bd, id) =>
-  bd.prepare('SELECT id, email, nombre, rol, activo FROM usuarios WHERE id = ?').get(id) ?? null;
+// Secciones que puede tener un usuario (y a las que puede pertenecer una ficha).
+export const SECCIONES_USUARIO = ['castores', 'manada', 'tropa', 'clan'];
+
+/** slug → id de la sección; null o '' = sin sección. Lanza si no es una de las cuatro. */
+export function idSeccionUsuario(bd, slug) {
+  if (slug === null || slug === undefined || slug === '') return null;
+  if (!SECCIONES_USUARIO.includes(slug)) throw new Error('Sección no válida');
+  return bd.prepare('SELECT id FROM secciones WHERE slug = ?').get(slug).id;
+}
+
+export function cargarUsuario(bd, id) {
+  const u = bd.prepare(`
+    SELECT u.id, u.email, u.nombre, u.rol, u.activo, u.debe_cambiar_clave, s.slug AS seccion
+    FROM usuarios u LEFT JOIN secciones s ON s.id = u.seccion_id WHERE u.id = ?`).get(id);
+  if (!u) return null;
+  u.cambiarClave = !!u.debe_cambiar_clave;
+  delete u.debe_cambiar_clave;
+  return u;
+}
 
 // ---------- Permisos ----------
 
@@ -84,3 +112,25 @@ export const puedeVer = (usuario, pub) => pub.visibilidad === 'publica' || !!usu
 
 /** ¿Puede crear, editar y borrar publicaciones? La comisión de redes y los admin, en cualquier sección. */
 export const puedeGestionar = (usuario) => usuario?.rol === 'redes' || usuario?.rol === 'admin';
+
+/**
+ * ¿Puede ver (y editar) esta ficha? Los admin, todas; quien tiene sesión, las suyas y las de su sección;
+ * quien la creó sin cuenta, solo con su token (eso se comprueba aparte).
+ */
+export function puedeVerFicha(usuario, ficha) {
+  if (!usuario) return false;
+  if (usuario.rol === 'admin') return true;
+  if (ficha.autor_id === usuario.id) return true;
+  return !!usuario.seccion && ficha.secciones.includes(`,${usuario.seccion},`);
+}
+
+/**
+ * Enlace para elegir contraseña (olvidada o de bienvenida): guarda el SHA-256 de un token nuevo y lo devuelve.
+ * Caduca a los duracionMs y sirve una sola vez (ver POST /api/clave/restablecer).
+ */
+export function crearEnlaceClave(bd, usuarioId, duracionMs) {
+  const token = randomBytes(32).toString('base64url');
+  bd.prepare('INSERT INTO restablecimientos (usuario_id, hash_token, caduca_en) VALUES (?, ?, ?)')
+    .run(usuarioId, sha256(token), new Date(Date.now() + duracionMs).toISOString());
+  return token;
+}

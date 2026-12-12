@@ -5,6 +5,9 @@
 //   const decorar = await iniciarEdicion({ seccion: () => 'tropa', recargar });
 //   decorar(nodoDeLaPublicacion, publicacion);   // añade el lápiz si se puede editar
 // Para quien no puede editar, decorar devuelve el nodo tal cual (sin lápiz).
+// En las páginas sin apartado propio (portada, contacto, fichas…) sesion.js llama a iniciarEdicion.enCualquierPagina():
+// el ＋ pide elegir dónde se publica y, al publicar, lleva a esa página (en la portada, la recarga).
+// recargar recibe el slug del apartado donde ha quedado la publicación.
 const iniciarEdicion = (() => {
   const RAIZ = new URL('../', document.currentScript.src);
   const GRUPOS = { actividades: 'Actividades', documentos: 'Documentos', historia: 'Historia', general: 'General' };
@@ -19,20 +22,22 @@ const iniciarEdicion = (() => {
 
     const secciones = await api('/api/secciones');
     const tipoDe = (slug) => secciones.find((s) => s.slug === slug)?.tipo;
-    // Actividades y "todo el grupo": solo miembros. Historia, documentos, nudos, códigos: todo el mundo.
+    // Actividades (también las de Grupo): solo miembros. Historia, documentos, nudos, códigos: todo el mundo.
     const visibilidadHabitual = (slug) => (tipoDe(slug) === 'pagina' || ['nudos', 'codigos'].includes(slug) ? 'publica' : 'miembros');
 
-    const opcionesSeccion = (elegida) =>
-      Object.entries(GRUPOS).map(([g, nombre]) =>
+    const opcionesSeccion = (elegida) => [
+      elegida ? null : el('option', { value: '', selected: true, disabled: true }, 'Elige dónde…'),
+      ...Object.entries(GRUPOS).filter(([g]) => secciones.some((s) => s.grupo === g)).map(([g, nombre]) =>
         el('optgroup', { label: nombre }, secciones.filter((s) => s.grupo === g).map((s) =>
           el('option', { value: s.slug, selected: s.slug === elegida },
-            s.slug === 'grupo' ? 'Todo el grupo (solo galería)' : s.nombre))));
+            s.nombre)))),
+    ];
 
     // ---------- Editor (un único diálogo que se rellena cada vez) ----------
     function abrirEditor(p = null) {
       const nueva = !p;
       const quitar = new Set(); // ids de fotos existentes marcadas para quitar
-      const slugInicial = p?.seccion ?? seccion();
+      const slugInicial = p?.seccion ?? seccion() ?? null;
 
       const aviso = el('p', { class: 'aviso', hidden: true });
       const fotosNuevas = el('input', { type: 'file', name: 'imagenes', accept: TIPOS_IMAGEN, multiple: true, hidden: true });
@@ -105,7 +110,7 @@ const iniciarEdicion = (() => {
         try {
           await fn();
           dialogo.close();
-          await recargar();
+          await recargar(form.elements.seccion.value);
         } catch (err) {
           avisar(aviso, err.message);
         } finally {
@@ -166,3 +171,14 @@ const iniciarEdicion = (() => {
     };
   };
 })();
+
+// ＋ en las páginas que no tienen apartado propio.
+iniciarEdicion.enCualquierPagina = () => iniciarEdicion({
+  seccion: () => null,
+  recargar: (slug) => {
+    const destino = paginaDeSeccion(slug);
+    const enPortada = !!document.getElementById('hero');
+    if (destino && !enPortada) location.href = destino;
+    else location.reload(); // en la portada: se ve en el carrusel de últimas publicaciones
+  },
+});

@@ -15,6 +15,14 @@ body {
   line-height: 1.6;
   color: #222;
   background-color: #fff;
+  /* El pie queda siempre abajo aunque la página tenga poco contenido. */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+body > * {
+  flex-shrink: 0;
 }
 
 /* ===== CONTAINER ===== */
@@ -260,6 +268,7 @@ body {
 
 /* ===== FOOTER ===== */
 .footer {
+  margin-top: auto;
   background-color: #1B3320;
   color: #ddd;
   text-align: center;

@@ -77,3 +77,181 @@ textarea:focus {
     padding: 2rem 1.25rem;
   }
 }
+
+/* ===== MOTIVO DEL CONTACTO (tarjetas, Js/contacto.js) ===== */
+.motivos {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.9rem;
+}
+.motivo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1rem 1.1rem 1rem 2.9rem;
+  border: 2px solid #dfe6e0;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: normal;
+  margin: 0;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.motivo:hover {
+  border-color: #9fb8a5;
+}
+.motivo input {
+  position: absolute;
+  left: 1rem;
+  top: 1.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #2C5234;
+}
+.motivo:has(input:checked) {
+  border-color: #2C5234;
+  background: #f1f6f2;
+}
+.motivo:has(input:focus-visible) {
+  outline: 3px solid #FFD700;
+  outline-offset: 2px;
+}
+.motivo-titulo {
+  font-weight: 700;
+  color: #1B3320;
+}
+.motivo-descripcion {
+  font-size: 0.9rem;
+  color: #555;
+}
+
+/* ===== CAMPOS ===== */
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-top: 1px solid #e5e5e5;
+  padding-top: 1.5rem;
+  margin-top: 0.5rem;
+}
+.campos[hidden], #final[hidden], .gracias[hidden] {
+  display: none;
+}
+.campos h3 {
+  color: #2C5234;
+}
+.etiqueta-campo small {
+  font-weight: normal;
+  color: #777;
+}
+.ayuda-campo {
+  color: #666;
+  font-size: 0.85rem;
+  margin-top: 0.3rem;
+}
+.grupo-opciones {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.grupo-opciones legend {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+  padding: 0;
+}
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+.opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: normal;
+  margin: 0;
+  cursor: pointer;
+}
+.opcion input {
+  accent-color: #2C5234;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+select,
+input[type="date"] {
+  font: inherit;
+}
+
+/* ===== CONSENTIMIENTO, ENVÍO Y AVISOS ===== */
+#final {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.consentimiento {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  font-weight: normal;
+  font-size: 0.95rem;
+}
+.consentimiento input {
+  margin-top: 0.3rem;
+  accent-color: #2C5234;
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+}
+.trampa {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.aviso {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  margin: 0;
+}
+.aviso-error {
+  background: #fdecea;
+  color: #8a1c13;
+}
+.aviso-ok {
+  background: #e8f4ea;
+  color: #1B3320;
+}
+.cargando {
+  color: #666;
+}
+.gracias {
+  text-align: center;
+  padding: 1.5rem 0;
+}
+.gracias h3 {
+  color: #2C5234;
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+.gracias:focus {
+  outline: none;
+}
+.contact-form[hidden],
+.contact-form-section h2[hidden] {
+  display: none;
+}
+.campos {
+  scroll-margin-top: 90px; /* que la cabecera fija no tape el título del formulario */
+}

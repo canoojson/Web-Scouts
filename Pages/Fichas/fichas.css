@@ -1,0 +1,216 @@
+/* Herramienta de fichas de actividad (Pages/Fichas). Todo va dentro de .fichas-app para no tocar el resto de la web. */
+.fichas-app {
+  --acento: #2C5234;
+  --morado: #5f259f;
+  --morado-osc: #47197a;
+  --lavanda: #b1a1c7;
+  --lavanda-cl: #ece6f4;
+  --fondo: #f6f4f9;
+  --texto: #1f1a29;
+  --gris: #6b6478;
+  --borde: #ddd6e8;
+  --ok: #2f7d4f;
+  --aviso: #b26a00;
+  --peligro: #b3261e;
+  --radio: 10px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+}
+.fichas-app button, .fichas-app input, .fichas-app select, .fichas-app textarea { font: inherit; color: inherit; }
+.fichas-app button {
+  border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  background: #fff; color: var(--acento); font-weight: 600;
+}
+.fichas-app button.sec { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; font-weight: 500; }
+.fichas-app .editor button, .fichas-app .lateral button { background: var(--acento); color: #fff; }
+.fichas-app .editor button.sec, .fichas-app .lateral button.sec { background: #fff; color: var(--acento); box-shadow: inset 0 0 0 1px var(--borde); }
+.fichas-app button:hover { filter: brightness(1.05); }
+.fichas-app button:focus-visible, .fichas-app input:focus-visible, .fichas-app select:focus-visible, .fichas-app textarea:focus-visible, .fichas-app summary:focus-visible {
+  outline: 2px solid var(--acento); outline-offset: 2px;
+}
+.fichas-app .ancho { width: 100%; }
+/* Distribución */
+.fichas-app .app {
+  display: grid; grid-template-columns: 210px minmax(0, 1fr) minmax(0, 0.85fr);
+  gap: 18px; padding: 18px 20px; align-items: start;
+}
+.fichas-app .lateral { position: sticky; top: 76px; }
+.fichas-app .lateral h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--gris); margin: 4px 0 6px; }
+.fichas-app .lateral nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+.fichas-app .lateral nav a {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  padding: 7px 10px; border-radius: 8px; color: var(--texto); text-decoration: none; font-size: 14px;
+}
+.fichas-app .lateral nav a:hover { background: var(--lavanda-cl); }
+.fichas-app .lateral nav a.activo { background: var(--acento); color: #fff; }
+.fichas-app .lateral nav a .x { opacity: .6; font-size: 12px; padding: 0 4px; }
+.fichas-app .lateral nav a .x:hover { opacity: 1; }
+.fichas-app .nota { font-size: 12px; color: var(--gris); }
+.fichas-app .editor { min-width: 0; }
+.fichas-app .vista { position: sticky; top: 76px; max-height: calc(100vh - 94px); display: flex; flex-direction: column; min-width: 0; }
+.fichas-app .vista-cab { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--gris); margin-bottom: 6px; }
+.fichas-app .chk-mini { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.fichas-app .hoja {
+  overflow: auto; background: #fff; border: 1px solid var(--borde); border-radius: var(--radio);
+  padding: 22px 24px; box-shadow: 0 1px 3px rgba(40, 20, 70, .06);
+}
+/* Pasos */
+.fichas-app .pasos { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.fichas-app .pasos button {
+  background: #fff; color: var(--texto); box-shadow: inset 0 0 0 1px var(--borde); font-weight: 500;
+  display: flex; align-items: center; gap: 8px;
+}
+.fichas-app .pasos button .num {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--lavanda-cl); color: var(--acento); font-size: 12px; font-weight: 700;
+}
+.fichas-app .pasos button.activo { background: var(--acento); color: #fff; box-shadow: none; }
+.fichas-app .pasos button.activo .num { background: #fff; }
+.fichas-app .pasos .cuenta { font-size: 12px; opacity: .75; }
+.fichas-app .tarjeta {
+  background: #fff; border: 1px solid var(--borde); border-radius: var(--radio);
+  padding: 18px; margin-bottom: 14px;
+}
+.fichas-app .tarjeta > h3 { margin: 0 0 4px; font-size: 16px; }
+.fichas-app .tarjeta > .ayuda { margin: 0 0 14px; color: var(--gris); font-size: 13.5px; }
+.fichas-app .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.fichas-app .rejilla .todo { grid-column: 1 / -1; }
+.fichas-app label.campo { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: #3b3448; }
+.fichas-app label.campo small { font-weight: 400; color: var(--gris); }
+.fichas-app input[type=text], .fichas-app input[type=search], .fichas-app input[type=number], .fichas-app select, .fichas-app textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; background: #fff; font-weight: 400;
+}
+.fichas-app textarea { min-height: 80px; resize: vertical; line-height: 1.45; }
+/* Secciones (chips) */
+.fichas-app .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.fichas-app .editor .chip {
+  border-radius: 999px; padding: 6px 12px; background: #fff; color: var(--texto);
+  box-shadow: inset 0 0 0 1px var(--borde); font-weight: 500; font-size: 13.5px;
+}
+.fichas-app .editor .chip.activo { background: var(--acento); color: #fff; box-shadow: none; }
+.fichas-app .editor .chip small { opacity: .75; font-weight: 400; }
+/* Programa educativo */
+.fichas-app .comp-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.fichas-app .buscador { margin-bottom: 12px; }
+.fichas-app details.bloque { border: 1px solid var(--borde); border-radius: 8px; margin-bottom: 8px; background: #fff; }
+.fichas-app details.bloque > summary {
+  cursor: pointer; padding: 10px 12px; font-weight: 600; font-size: 14px; list-style: none;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.fichas-app details.bloque > summary::-webkit-details-marker { display: none; }
+.fichas-app details.bloque > summary::before { content: "▸"; color: var(--acento); margin-right: 6px; transition: transform .15s; }
+.fichas-app details.bloque[open] > summary::before { transform: rotate(90deg); }
+.fichas-app details.bloque > summary .t { flex: 1; }
+.fichas-app .badge { font-size: 11.5px; background: var(--lavanda-cl); color: var(--acento); padding: 2px 8px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+.fichas-app .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 4px 12px 12px; }
+.fichas-app .cols h4 { margin: 4px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--acento); }
+.fichas-app label.op {
+  display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; line-height: 1.35;
+  padding: 6px 7px; border-radius: 6px; cursor: pointer;
+}
+.fichas-app label.op:hover { background: var(--fondo); }
+.fichas-app label.op input { margin-top: 2px; accent-color: var(--acento); flex: none; }
+.fichas-app label.op.marcado { background: var(--lavanda-cl); }
+.fichas-app .vacio { color: var(--gris); font-size: 13.5px; padding: 8px 0; }
+.fichas-app .resumen-sel { display: flex; flex-direction: column; gap: 4px; }
+.fichas-app .resumen-sel .fila { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
+.fichas-app .resumen-sel .fila .tipo { flex: none; width: 82px; font-size: 11.5px; color: var(--gris); text-transform: uppercase; padding-top: 2px; }
+.fichas-app .resumen-sel .fila .txt { flex: 1; }
+.fichas-app .resumen-sel .fila button { background: none; color: var(--gris); padding: 0 4px; font-weight: 400; }
+/* Kotick */
+.fichas-app .k-lista { max-height: 340px; overflow: auto; border: 1px solid var(--borde); border-radius: 8px; }
+.fichas-app .k-cat { position: sticky; top: 0; background: var(--lavanda-cl); color: var(--acento); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 6px 10px; }
+.fichas-app .k-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 10px; border-top: 1px solid #f0ecf5; font-size: 14px; }
+.fichas-app .k-item .n { color: var(--gris); font-size: 12px; margin-right: 4px; }
+.fichas-app .k-item button { padding: 4px 10px; font-size: 12.5px; }
+.fichas-app .k-item.puesto { background: #f7f5fa; }
+.fichas-app .nivel { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; letter-spacing: .03em; white-space: nowrap; }
+.fichas-app .nivel.TRIVIAL, .fichas-app .nivel.TOLERABLE { background: #e3f2e8; color: var(--ok); }
+.fichas-app .nivel.MODERADO { background: #fff1d6; color: var(--aviso); }
+.fichas-app .nivel.IMPORTANTE, .fichas-app .nivel.INTOLERABLE { background: #fde3e1; color: var(--peligro); }
+.fichas-app .k-ficha { border: 1px solid var(--borde); border-radius: var(--radio); margin-bottom: 12px; overflow: hidden; }
+.fichas-app .k-ficha-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--lavanda-cl); }
+.fichas-app .k-ficha-cab h4 { margin: 0; font-size: 15px; }
+.fichas-app .k-ficha-cab .niveles { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gris); }
+.fichas-app .k-ficha-cuerpo { padding: 8px 12px 12px; }
+.fichas-app .k-grupo { margin-top: 8px; }
+.fichas-app .k-grupo-cab { display: flex; justify-content: space-between; align-items: center; }
+.fichas-app .k-grupo h5 { margin: 6px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--acento); }
+.fichas-app .k-grupo .todos { background: none; color: var(--gris); font-size: 12px; padding: 2px 4px; font-weight: 400; text-decoration: underline; }
+.fichas-app .k-sub { font-size: 12.5px; font-weight: 600; color: var(--gris); padding: 6px 7px 0; }
+/* Aviso */
+.fichas-app .aviso {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+  background: var(--texto); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; z-index: 50;
+}
+/* ---------- Vista previa con el estilo de la plantilla ---------- */
+.fichas-app .doc { font-family: Verdana, Geneva, sans-serif; font-size: 10.5px; color: #000; line-height: 1.4; }
+.fichas-app .doc .cab-logos { display: flex; gap: 10px; margin-bottom: 10px; }
+.fichas-app .doc .cab-logos span { background: #d9cfe6; color: #fff; font-weight: 700; padding: 4px 10px; letter-spacing: .05em; font-size: 15px; }
+.fichas-app .doc .indice { text-align: center; color: var(--morado); font-weight: 700; font-size: 13px; margin: 6px 0 14px; }
+.fichas-app .doc h2.h1 { color: var(--morado); font-size: 13px; margin: 14px 0 6px; }
+.fichas-app .doc h2.h1 b { color: #000; }
+.fichas-app .doc .banda { background: var(--morado); color: #fff; font-style: italic; padding: 4px 10px; margin: 14px 0 6px; font-size: 11px; }
+.fichas-app .doc p { margin: 0 0 6px; white-space: pre-wrap; }
+.fichas-app .doc .pretende { font-style: italic; text-align: center; }
+.fichas-app .doc ol { margin: 0 0 8px; padding-left: 22px; font-style: italic; }
+.fichas-app .doc table { border-collapse: collapse; width: 100%; margin: 0 0 12px; table-layout: fixed; }
+.fichas-app .doc td { border: 1px solid #000; padding: 5px 6px; vertical-align: top; font-size: 9.5px; }
+.fichas-app .doc td.l { background: var(--lavanda); font-weight: 700; width: 34%; }
+.fichas-app .doc td.tit { text-align: center; }
+.fichas-app .doc td.tit span { background: var(--morado); color: #fff; font-weight: 700; padding: 1px 6px; font-size: 11px; }
+.fichas-app .doc td ul { margin: 0; padding-left: 14px; }
+.fichas-app .doc td li { margin-bottom: 2px; }
+.fichas-app .doc td .sub { font-weight: 700; margin-top: 4px; }
+.fichas-app .doc td .kt { font-weight: 700; text-decoration: underline; margin-top: 4px; }
+.fichas-app .doc .salto { border-top: 1px dashed var(--borde); margin: 18px 0; }
+.fichas-app .doc .vacio-doc { color: #aaa; }
+@media (max-width: 1180px) {
+.fichas-app .app { grid-template-columns: 190px minmax(0, 1fr); }
+.fichas-app .vista { grid-column: 1 / -1; position: static; max-height: none; }
+}
+
+@media (max-width: 760px) {
+.fichas-app .app { grid-template-columns: 1fr; padding: 12px; }
+.fichas-app .lateral { position: static; }
+.fichas-app .rejilla, .fichas-app .cols { grid-template-columns: 1fr; }
+.fichas-app .barra { flex-direction: column; align-items: flex-start; }
+}
+
+.fichas-app { background: var(--fondo); padding-bottom: 24px; flex: 1 0 auto; }
+.fichas-app .lateral, .fichas-app .vista { top: 108px; }
+.fichas-app .vista { max-height: calc(100vh - 126px); }
+.fichas-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px 0; }
+.fichas-barra h1 { font-size: 22px; color: var(--acento); margin: 0; }
+.fichas-barra .titulo-doc { color: var(--gris); font-size: 14px; }
+.fichas-barra .acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fichas-app .guardado { font-size: 13px; color: var(--gris); }
+.fichas-app .guardado.error { color: var(--peligro); font-weight: 600; }
+.fichas-app .guardado.pendiente { color: var(--aviso); }
+.fichas-app .lista-docs { max-width: 900px; margin: 0 auto; padding: 18px 20px; }
+.fichas-app .doc-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--borde); }
+.fichas-app .doc-fila:first-child { border-top: 0; }
+.fichas-app .doc-fila a { color: var(--texto); font-weight: 600; text-decoration: none; font-size: 15px; }
+.fichas-app .doc-fila a:hover { color: var(--acento); text-decoration: underline; }
+.fichas-app .doc-fila .meta { color: var(--gris); font-size: 13px; }
+.fichas-app .conflicto { border: 2px solid var(--aviso); background: #fff8eb; }
+@media print {
+  .header, .footer, .fichas-barra, .reportar-boton, .fichas-app .lateral, .fichas-app .editor, .fichas-app .vista-cab, .fichas-app .aviso { display: none !important; }
+  .fichas-app { background: #fff; padding: 0; }
+  .fichas-app .app { display: block; padding: 0; }
+  .fichas-app .vista { position: static; max-height: none; }
+  .fichas-app .hoja { border: 0; box-shadow: none; padding: 0; overflow: visible; }
+  .fichas-app .doc .salto { border: 0; page-break-after: always; margin: 0; }
+  .fichas-app .doc tr { page-break-inside: avoid; }
+}
+.fichas-app .fichas-barra button { background: var(--acento); color: #fff; }
+.fichas-app .fichas-barra button.sec { background: #fff; color: var(--acento); box-shadow: inset 0 0 0 1px var(--borde); }
+.fichas-app [hidden] { display: none !important; }
+
+/* Botón principal de la lista */
+.fichas-app #btn-crear {
+  background: var(--acento); color: #fff; border: 0; border-radius: 8px;
+  padding: 10px 18px; font-weight: 600; cursor: pointer;
+}
+.fichas-app #btn-crear:hover { filter: brightness(1.15); }

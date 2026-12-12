@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// API de Web-Scouts: usuarios con roles y publicaciones con imágenes. Sin dependencias (Node ≥ 24).
+// API de Web-Scouts: usuarios con roles y sección, publicaciones con imágenes, fichas de actividad y reportes de errores. Sin dependencias (Node ≥ 24).
 // Sirve también la web estática del repo, para probarlo todo junto.
 //
 // Variables: PUERTO (8785), DATOS_DIR (../datos), ORIGEN (p. ej. https://scouts.ejemplo.es;
-// si se da, solo se aceptan escrituras con ese Origin), COOKIE_SEGURA=1 detrás de HTTPS.
+// si se da, solo se aceptan escrituras con ese Origin), COOKIE_SEGURA=1 detrás de HTTPS,
+// SMTP_USUARIO y SMTP_CLAVE para enviar correos (ver correo.mjs),
+// CONTACTO_PARA (scouts@impeesa243.org): adónde llegan los mensajes del formulario de contacto.
 
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
@@ -12,8 +14,11 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import {
   abrirBD, IMAGENES, comprobarClave, HASH_FALSO, sha256, crearUsuario,
-  cargarUsuario, hashClave, puedeVer, puedeGestionar,
+  cargarUsuario, hashClave, crearEnlaceClave, puedeVer, puedeGestionar, puedeVerFicha, idSeccionUsuario, SECCIONES_USUARIO,
 } from './bd.mjs';
+import { enviarCorreo, correoConfigurado } from './correo.mjs';
+import { correoRestablecer } from './mensajes.mjs';
+import { formularioPublico, validarContacto, correoContacto } from './contacto.mjs';
 
 const PUERTO = Number(process.env.PUERTO ?? 8785);
 const ORIGEN = process.env.ORIGEN ?? null;
@@ -56,9 +61,9 @@ async function leerCuerpo(req, limite) {
   return Buffer.concat(trozos);
 }
 
-async function leerJSON(req) {
+async function leerJSON(req, limite = 100_000) {
   if (!String(req.headers['content-type']).startsWith('application/json')) fallo(415, 'Se espera JSON');
-  try { return JSON.parse((await leerCuerpo(req, 100_000)).toString('utf8') || '{}'); }
+  try { return JSON.parse((await leerCuerpo(req, limite)).toString('utf8') || '{}'); }
   catch (e) { if (e instanceof ErrorHttp) throw e; fallo(400, 'JSON no válido'); }
 }
 
@@ -209,9 +214,55 @@ ruta('POST', '/api/yo/clave', async (req, res, u) => {
   const { hash_clave } = bd.prepare('SELECT hash_clave FROM usuarios WHERE id = ?').get(u.id);
   if (!comprobarClave(String(actual ?? ''), hash_clave)) fallo(403, 'La contraseña actual no es correcta');
   if (String(nueva ?? '').length < 10) fallo(400, 'La nueva contraseña debe tener al menos 10 caracteres');
-  bd.prepare('UPDATE usuarios SET hash_clave = ? WHERE id = ?').run(hashClave(nueva), u.id);
+  if (String(nueva) === String(actual)) fallo(400, 'La nueva contraseña tiene que ser distinta de la actual');
+  bd.prepare('UPDATE usuarios SET hash_clave = ?, debe_cambiar_clave = 0 WHERE id = ?').run(hashClave(nueva), u.id);
   // Cierra las demás sesiones.
   bd.prepare('DELETE FROM sesiones WHERE usuario_id = ? AND hash_token <> ?').run(u.id, sha256(leerCookies(req).sesion));
+  json(res, 200, { ok: true });
+});
+
+// ----- Contraseña olvidada: enlace por correo (desde noreply@) -----
+
+const DURACION_ENLACE_MS = 3600_000; // 1 hora
+const MAX_ENLACES_HORA = 3;          // por usuario
+const pedidosPorIp = new Map();
+function frenarOlvido(ip) {
+  const ahora = Date.now();
+  const e = pedidosPorIp.get(ip);
+  if (!e || ahora - e.desde > 15 * 60_000) { pedidosPorIp.set(ip, { n: 1, desde: ahora }); return; }
+  if (++e.n > 5) fallo(429, 'Demasiadas peticiones, prueba dentro de un rato');
+}
+
+// JSON: email. Responde siempre lo mismo, exista o no la cuenta (para no revelar quién tiene cuenta).
+ruta('POST', '/api/clave/olvidada', async (req, res) => {
+  frenarOlvido(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  const { email } = await leerJSON(req);
+  const fila = bd.prepare('SELECT id, nombre, email FROM usuarios WHERE email = ? AND activo = 1').get(String(email ?? '').trim());
+  if (fila) {
+    const recientes = bd.prepare("SELECT count(*) AS n FROM restablecimientos WHERE usuario_id = ? AND creado_en > strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 hour')").get(fila.id).n;
+    if (recientes < MAX_ENLACES_HORA) {
+      const token = crearEnlaceClave(bd, fila.id, DURACION_ENLACE_MS);
+      // El token va tras «#»: no llega al servidor ni a los registros al abrir el enlace.
+      const enlace = `${ORIGEN ?? `http://${req.headers.host}`}/Pages/RestablecerClave.html#${token}`;
+      // Sin esperar al envío: la respuesta tarda lo mismo haya cuenta o no.
+      enviarCorreo({ para: fila.email, ...correoRestablecer(fila.nombre, enlace) })
+        .catch((e) => console.error(`No se ha podido enviar el correo de restablecer a ${fila.email}:`, e.message));
+    }
+  }
+  json(res, 200, { ok: true });
+});
+
+// JSON: token (el del enlace), nueva. Cambia la contraseña y cierra todas las sesiones de esa cuenta.
+ruta('POST', '/api/clave/restablecer', async (req, res) => {
+  const { token, nueva } = await leerJSON(req);
+  const r = token && bd.prepare(`
+    SELECT r.id, r.usuario_id FROM restablecimientos r JOIN usuarios u ON u.id = r.usuario_id
+    WHERE r.hash_token = ? AND r.usado_en IS NULL AND r.caduca_en > ? AND u.activo = 1`).get(sha256(String(token)), new Date().toISOString());
+  if (!r) fallo(400, 'El enlace no es válido o ha caducado. Pide uno nuevo.');
+  if (String(nueva ?? '').length < 10) fallo(400, 'La nueva contraseña debe tener al menos 10 caracteres');
+  bd.prepare('UPDATE usuarios SET hash_clave = ?, debe_cambiar_clave = 0 WHERE id = ?').run(hashClave(String(nueva)), r.usuario_id);
+  bd.prepare("UPDATE restablecimientos SET usado_en = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE usuario_id = ? AND usado_en IS NULL").run(r.usuario_id);
+  bd.prepare('DELETE FROM sesiones WHERE usuario_id = ?').run(r.usuario_id);
   json(res, 200, { ok: true });
 });
 
@@ -343,19 +394,25 @@ ruta('GET', '/api/usuarios', (req, res, u) => {
   json(res, 200, ids.map(({ id }) => cargarUsuario(bd, id)));
 });
 
-// JSON: email, nombre, clave, rol (cliente | redes | admin)
+// JSON: email, nombre, clave, rol (scouter | redes | admin), seccion (castores | manada | tropa | clan | '')
 ruta('POST', '/api/usuarios', async (req, res, u) => {
   exigirAdmin(u);
   const c = await leerJSON(req);
   try {
-    const id = crearUsuario(bd, c);
+    // Quien la crea conoce la contraseña inicial: el usuario tendrá que cambiarla al entrar.
+    const id = crearUsuario(bd, { ...c, cambiarClave: true });
     json(res, 201, cargarUsuario(bd, id));
   } catch (e) {
     fallo(400, /UNIQUE/.test(e.message) ? 'Ese email ya existe' : /CHECK/.test(e.message) ? 'Rol no válido' : e.message);
   }
 });
 
-// JSON: nombre, rol, activo, clave (cualquiera de ellos)
+ruta('GET', '/api/usuarios/secciones', (req, res, u) => {
+  exigirAdmin(u);
+  json(res, 200, bd.prepare(`SELECT slug, nombre FROM secciones WHERE slug IN (${SECCIONES_USUARIO.map(() => '?').join(',')}) ORDER BY orden`).all(...SECCIONES_USUARIO));
+});
+
+// JSON: nombre, rol, activo, seccion, clave (cualquiera de ellos). Con clave nueva, tendrá que cambiarla al entrar.
 ruta('PATCH', '/api/usuarios/:id', async (req, res, u, url, { id }) => {
   exigirAdmin(u);
   const obj = cargarUsuario(bd, Number(id)) ?? fallo(404, 'No existe');
@@ -367,7 +424,8 @@ ruta('PATCH', '/api/usuarios/:id', async (req, res, u, url, { id }) => {
   try {
     bd.prepare('UPDATE usuarios SET nombre = ?, rol = ?, activo = ? WHERE id = ?')
       .run(c.nombre !== undefined ? String(c.nombre).trim() : obj.nombre, c.rol ?? obj.rol, c.activo !== undefined ? (c.activo ? 1 : 0) : obj.activo, obj.id);
-    if (c.clave !== undefined) bd.prepare('UPDATE usuarios SET hash_clave = ? WHERE id = ?').run(hashClave(c.clave), obj.id);
+    if (c.seccion !== undefined) bd.prepare('UPDATE usuarios SET seccion_id = ? WHERE id = ?').run(idSeccionUsuario(bd, c.seccion), obj.id);
+    if (c.clave !== undefined) bd.prepare('UPDATE usuarios SET hash_clave = ?, debe_cambiar_clave = 1 WHERE id = ?').run(hashClave(c.clave), obj.id);
     if (c.activo === false || c.clave !== undefined) bd.prepare('DELETE FROM sesiones WHERE usuario_id = ?').run(obj.id);
     bd.exec('COMMIT');
   } catch (e) {
@@ -385,16 +443,174 @@ ruta('DELETE', '/api/usuarios/:id', (req, res, u, url, { id }) => {
   json(res, 200, { ok: true });
 });
 
+// ----- Fichas de actividad -----
+// Crear: cualquiera, también sin cuenta. Ver y editar: los admin todas; con sesión, las propias y las de su
+// sección; sin cuenta, solo la que ha creado, con el token que recibe al crearla (cabecera x-token-ficha).
+
+const MAX_FICHA = 2_000_000;
+// Secciones de la herramienta → secciones del grupo (Unidad no existe en el grupo).
+const SECCION_FICHA = { Colonia: 'castores', Castores: 'castores', Manada: 'manada', Tropa: 'tropa', Clan: 'clan' };
+const SELECT_FICHA = `
+  SELECT f.id, f.titulo, f.secciones, f.creado_en, f.editado_en, f.autor_id, f.hash_token,
+         coalesce(a.nombre, nullif(f.autor_nombre, ''), 'Sin cuenta') AS autor, e.nombre AS editado_por
+  FROM fichas f LEFT JOIN usuarios a ON a.id = f.autor_id LEFT JOIN usuarios e ON e.id = f.editado_por`;
+const tituloFicha = (t) => String(t ?? '').trim().slice(0, 200);
+function datosFicha(d) {
+  if (d === null || typeof d !== 'object' || Array.isArray(d)) fallo(400, 'Datos de la ficha no válidos');
+  return JSON.stringify(d);
+}
+// Secciones del grupo que aparecen en las fichas del documento, como ",manada,tropa,".
+function seccionesFicha(d) {
+  const slugs = new Set((Array.isArray(d?.fichas) ? d.fichas : []).map((f) => SECCION_FICHA[f?.seccion]).filter(Boolean));
+  return `,${[...slugs].join(',')}${slugs.size ? ',' : ''}`;
+}
+const publica = ({ hash_token, ...f }) => ({ ...f, sinCuenta: !!hash_token });
+const cargarFicha = (id) => bd.prepare(`${SELECT_FICHA} WHERE f.id = ?`).get(Number(id)) ?? fallo(404, 'No existe');
+
+// Devuelve la ficha si quien pide puede abrirla; si no, 404 (no se dice que existe).
+function fichaAccesible(req, u, id) {
+  const f = bd.prepare(`${SELECT_FICHA} WHERE f.id = ?`).get(Number(id));
+  const token = req.headers['x-token-ficha'];
+  if (f && (puedeVerFicha(u, f) || (token && f.hash_token && f.hash_token === sha256(String(token))))) return f;
+  fallo(404, 'No existe');
+}
+
+// Freno a quien crea sin cuenta: 30 documentos por IP cada hora.
+const creadasPorIp = new Map();
+function frenarCreacion(ip) {
+  const ahora = Date.now();
+  const e = creadasPorIp.get(ip);
+  if (!e || ahora - e.desde > 3600_000) { creadasPorIp.set(ip, { n: 1, desde: ahora }); return; }
+  if (++e.n > 30) fallo(429, 'Has creado muchos documentos seguidos; espera un rato');
+}
+
+// Con sesión: las que puede ver. Sin sesión: nada (cada cual guarda en su navegador el enlace a las suyas).
+ruta('GET', '/api/fichas', (req, res, u) => {
+  if (!u) return json(res, 200, []);
+  const filas = u.rol === 'admin'
+    ? bd.prepare(`${SELECT_FICHA} ORDER BY f.editado_en DESC LIMIT 500`).all()
+    : bd.prepare(`${SELECT_FICHA} WHERE f.autor_id = ? OR instr(f.secciones, ?) > 0 ORDER BY f.editado_en DESC LIMIT 500`)
+      .all(u.id, `,${u.seccion ?? '-'},`);
+  json(res, 200, filas.map(publica));
+});
+
+ruta('GET', '/api/fichas/:id', (req, res, u, url, { id }) => {
+  const f = fichaAccesible(req, u, id);
+  const datos = JSON.parse(bd.prepare('SELECT datos FROM fichas WHERE id = ?').get(f.id).datos);
+  json(res, 200, { ...publica(f), datos });
+});
+
+// JSON: titulo, datos, autor (nombre, solo sin cuenta; también vale datos.autor). Sin cuenta devuelve también el token para seguir editando.
+ruta('POST', '/api/fichas', async (req, res, u) => {
+  if (!u) frenarCreacion(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  const c = await leerJSON(req, MAX_FICHA);
+  const datos = c.datos ?? {};
+  const token = u ? null : randomBytes(32).toString('base64url');
+  const { lastInsertRowid } = bd
+    .prepare('INSERT INTO fichas (titulo, datos, secciones, autor_id, autor_nombre, hash_token, editado_por) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(tituloFicha(c.titulo), datosFicha(datos), seccionesFicha(datos), u?.id ?? null,
+      u ? '' : String(c.autor ?? datos.autor ?? '').trim().slice(0, 100), token ? sha256(token) : null, u?.id ?? null);
+  json(res, 201, { ...publica(cargarFicha(lastInsertRowid)), ...(token ? { token } : {}) });
+});
+
+// JSON: titulo, datos, autor, base (editado_en que tenía el navegador al empezar a editar), forzar.
+// Si alguien lo ha guardado entre medias, 409 para no pisar su trabajo.
+ruta('PUT', '/api/fichas/:id', async (req, res, u, url, { id }) => {
+  const f = fichaAccesible(req, u, id);
+  const c = await leerJSON(req, MAX_FICHA);
+  if (c.base && c.base !== f.editado_en && !c.forzar) {
+    return json(res, 409, { error: `${f.editado_por ?? 'Otra persona'} ha guardado cambios mientras editabas`, ficha: publica(f) });
+  }
+  const datos = c.datos ?? {};
+  const autor = u ? null : (c.autor ?? datos.autor ?? null); // nombre que pone quien no tiene cuenta
+  bd.prepare(
+    `UPDATE fichas SET titulo = ?, datos = ?, secciones = ?, editado_por = ?,
+     autor_nombre = CASE WHEN autor_id IS NULL AND ? IS NOT NULL THEN ? ELSE autor_nombre END,
+     editado_en = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+  ).run(tituloFicha(c.titulo), datosFicha(datos), seccionesFicha(datos), u?.id ?? null,
+    autor, String(autor ?? '').trim().slice(0, 100), f.id);
+  json(res, 200, publica(cargarFicha(f.id)));
+});
+
+// Borrar: quien la creó (con sesión o con su token) o un admin.
+ruta('DELETE', '/api/fichas/:id', (req, res, u, url, { id }) => {
+  const f = fichaAccesible(req, u, id);
+  const esSuya = (u && f.autor_id === u.id) || (f.hash_token && req.headers['x-token-ficha'] && f.hash_token === sha256(String(req.headers['x-token-ficha'])));
+  if (!esSuya && u?.rol !== 'admin') fallo(403, 'Solo quien la creó o un admin puede borrarla');
+  bd.prepare('DELETE FROM fichas WHERE id = ?').run(f.id);
+  json(res, 200, { ok: true });
+});
+
+// ----- Formulario de contacto (público): se envía por correo a scouts@ y no se guarda -----
+
+const CONTACTO_PARA = process.env.CONTACTO_PARA ?? 'scouts@impeesa243.org';
+const contactosPorIp = new Map();
+function frenarContacto(ip) {
+  const ahora = Date.now();
+  const e = contactosPorIp.get(ip);
+  if (!e || ahora - e.desde > 3600_000) { contactosPorIp.set(ip, { n: 1, desde: ahora }); return; }
+  if (++e.n > 5) fallo(429, `Has enviado varios mensajes seguidos. Si es urgente, escríbenos a ${CONTACTO_PARA}`);
+}
+
+ruta('GET', '/api/contacto/formulario', (req, res) => json(res, 200, formularioPublico()));
+
+// JSON: motivo, acepto (true), los campos del motivo (ver contacto.mjs), web (trampa para bots: debe ir vacío)
+ruta('POST', '/api/contacto', async (req, res) => {
+  const c = await leerJSON(req, 30_000);
+  if (c.web) return json(res, 200, { ok: true }); // bot: se ignora sin decírselo
+  let contacto;
+  try { contacto = validarContacto(c); } catch (e) { fallo(400, e.message); }
+  frenarContacto(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  try {
+    await enviarCorreo({ para: CONTACTO_PARA, ...correoContacto(contacto, ORIGEN ?? `http://${req.headers.host}`) });
+  } catch (e) {
+    console.error(`Formulario de contacto (${contacto.id}): no se ha podido enviar:`, e.message);
+    fallo(502, `No hemos podido enviar tu mensaje. Inténtalo más tarde o escríbenos a ${CONTACTO_PARA}`);
+  }
+  json(res, 200, { ok: true });
+});
+
+// ----- Reportes de errores (cualquiera, con o sin sesión) -----
+// Solo se reciben: no se muestran en la web. Los recogerá la herramienta Kanban.
+
+// Freno al spam (solo sin sesión): 6 reportes por IP cada 10 min.
+const reportesPorIp = new Map();
+function frenarReportes(ip) {
+  const ahora = Date.now();
+  const e = reportesPorIp.get(ip);
+  if (!e || ahora - e.desde > 10 * 60_000) { reportesPorIp.set(ip, { n: 1, desde: ahora }); return; }
+  if (++e.n > 6) fallo(429, 'Has enviado muchos reportes seguidos; espera unos minutos');
+}
+
+// JSON: descripcion, pagina, contacto (opcional), contexto (objeto), web (trampa para bots: debe ir vacío)
+ruta('POST', '/api/reportes', async (req, res, u) => {
+  const c = await leerJSON(req, 60_000);
+  if (c.web) return json(res, 201, { ok: true }); // bot: se ignora sin decírselo
+  const descripcion = String(c.descripcion ?? '').trim();
+  if (!descripcion) fallo(400, 'Cuéntanos qué ha fallado');
+  if (descripcion.length > 4000) fallo(400, 'El texto es demasiado largo (máx. 4000 caracteres)');
+  if (!u) frenarReportes(req.headers['cf-connecting-ip'] || req.socket.remoteAddress); // con sesión, sin límite
+  const contexto = c.contexto && typeof c.contexto === 'object' && !Array.isArray(c.contexto) ? c.contexto : {};
+  contexto.navegadorServidor = String(req.headers['user-agent'] ?? '').slice(0, 300);
+  let ctx = JSON.stringify(contexto);
+  if (ctx.length > 40_000) ctx = JSON.stringify({ recortado: true, navegadorServidor: contexto.navegadorServidor });
+  const { lastInsertRowid } = bd
+    .prepare('INSERT INTO reportes (usuario_id, pagina, descripcion, contacto, contexto) VALUES (?, ?, ?, ?, ?)')
+    .run(u?.id ?? null, String(c.pagina ?? '').slice(0, 500), descripcion, String(c.contacto ?? '').trim().slice(0, 200), ctx);
+  json(res, 201, { ok: true, id: Number(lastInsertRowid) });
+});
+
 // ---------- Web estática ----------
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
-  '.ico': 'image/x-icon', '.webp': 'image/webp',
+  '.ico': 'image/x-icon', '.webp': 'image/webp', '.json': 'application/json; charset=utf-8',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
 const OCULTO = /(^|\/)(\.|API\/|datos\/|PHP\/)/;
 
-async function servirEstatico(res, url) {
+async function servirEstatico(req, res, url) {
   let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
   if (rel === '' || rel.endsWith('/')) rel += 'index.html';
   const abs = path.resolve(WEB, rel);
@@ -402,11 +618,21 @@ async function servirEstatico(res, url) {
   if (!abs.startsWith(WEB + path.sep) || OCULTO.test(rel) || !tipo) fallo(404, 'No existe');
   const st = await stat(abs).catch(() => null);
   if (!st?.isFile()) fallo(404, 'No existe');
-  res.writeHead(200, { 'content-type': tipo, 'content-length': st.size });
+  // «no-cache»: el navegador (y Cloudflare) pueden guardarlo, pero preguntan antes de usarlo; si no ha cambiado
+  // se responde 304 sin cuerpo. Así, tras desplegar, nadie se queda con JS o CSS viejos.
+  const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+  const cabeceras = { 'content-type': tipo, 'cache-control': 'no-cache', etag, 'last-modified': st.mtime.toUTCString() };
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, cabeceras); return res.end(); }
+  res.writeHead(200, { ...cabeceras, 'content-length': st.size });
+  if (req.method === 'HEAD') return res.end();
   createReadStream(abs).pipe(res);
 }
 
 // ---------- Servidor ----------
+
+const LIBRES_SIN_CAMBIAR = new Set(['GET /api/yo', 'POST /api/yo/clave', 'POST /api/logout']);
+
+if (!correoConfigurado()) console.log('Correo sin configurar (SMTP_USUARIO/SMTP_CLAVE): los correos se escriben en el registro.');
 
 http.createServer(async (req, res) => {
   try {
@@ -417,14 +643,16 @@ http.createServer(async (req, res) => {
       return res.end();
     }
     if (req.method !== 'GET' && req.method !== 'HEAD' && ORIGEN && req.headers.origin !== ORIGEN) fallo(403, 'Origen no permitido');
-    const u = usuarioDeSesion(req);
+    let u = usuarioDeSesion(req);
+    // Con el cambio de contraseña pendiente, solo puede cambiarla (o salir): para el resto es como si no hubiera entrado.
+    if (u?.cambiarClave && url.pathname.startsWith('/api/') && !LIBRES_SIN_CAMBIAR.has(`${req.method} ${url.pathname}`)) u = null;
     for (const r of rutas) {
       const m = r.metodo === req.method && r.re.exec(url.pathname);
       if (m) return await r.manejador(req, res, u, url, m.groups ?? {});
     }
     if (url.pathname.startsWith('/api/')) fallo(404, 'No existe');
-    if (req.method !== 'GET') fallo(405, 'Método no permitido');
-    await servirEstatico(res, url);
+    if (req.method !== 'GET' && req.method !== 'HEAD') fallo(405, 'Método no permitido');
+    await servirEstatico(req, res, url);
   } catch (e) {
     if (!(e instanceof ErrorHttp)) console.error(e);
     if (!res.headersSent) json(res, e.estado ?? 500, { error: e instanceof ErrorHttp ? e.message : 'Error interno' });

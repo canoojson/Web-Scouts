@@ -6,7 +6,7 @@ Ademas tiene un sistema de login para los usuarios, que permite ver todas las fo
 
 Con respecto a los permisos se trabajara de la siguiente manera:
 
-    -Usuario cliente: Este es el usuario, tendra permisos para ver fotos y consultar el calendario de actividades. No podra subir, ni editar ni eliminar.
+    -Usuario scouter: Este es el usuario, tendra permisos para ver fotos y consultar el calendario de actividades. No podra subir, ni editar ni eliminar.
 
     -Usuario de redes: Miembro de la comision de redes sociales. Es quien publica: puede ver, subir, editar y eliminar publicaciones de cualquier seccion.
 

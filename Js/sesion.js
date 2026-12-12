@@ -1,7 +1,22 @@
 // Añade al menú "Acceder" o "Gestión / Salir" según haya sesión iniciada.
 // Si la web se abre sin la API (p. ej. con Live Server), no hace nada.
+// También carga el botón de reportar errores (Js/reportar.js) en todas las páginas.
 (() => {
   const RAIZ = new URL('../', document.currentScript.src); // carpeta raíz de la web
+
+  // Últimos errores de JavaScript, para adjuntarlos a los reportes.
+  window.__erroresJS = window.__erroresJS || [];
+  const anotarError = (mensaje) => {
+    window.__erroresJS.push({ mensaje: String(mensaje).slice(0, 500), hora: new Date().toISOString() });
+    if (window.__erroresJS.length > 20) window.__erroresJS.shift();
+  };
+  window.addEventListener('error', (e) => anotarError(`${e.message} (${e.filename?.split('/').pop()}:${e.lineno})`));
+  window.addEventListener('unhandledrejection', (e) => anotarError(`Promesa: ${e.reason?.message ?? e.reason}`));
+
+  const reportar = document.createElement('script');
+  reportar.src = new URL('Js/reportar.js', RAIZ).href;
+  reportar.defer = true;
+  document.head.appendChild(reportar);
 
   // Icono de persona (SVG en línea, sin archivos aparte)
   function iconoPersona() {
@@ -49,8 +64,27 @@
       acceder.prepend(iconoPersona());
       return;
     }
-    // Las publicaciones se editan en cada página (＋ y ✎); aquí solo queda la gestión de usuarios.
+    // Cuenta creada con una contraseña que conoce otra persona: hasta cambiarla no puede hacer nada más.
+    const pagClave = new URL('Pages/CambiarClave.html', RAIZ);
+    if (usuario.cambiarClave && location.pathname !== pagClave.pathname) {
+      pagClave.searchParams.set('volver', location.pathname + location.search);
+      location.replace(pagClave.href);
+      return;
+    }
+    // Las publicaciones se editan en cada página (＋ y ✎); aquí queda la gestión de usuarios.
     if (usuario.rol === 'admin') enlace('Usuarios', new URL('Pages/Gestion/usuarios.html', RAIZ).href);
+    // El ＋ de publicar en todas las páginas: las que tienen publicaciones ya cargan edicion.js;
+    // en el resto (portada, contacto, fichas…) se carga aquí, solo para quien puede publicar.
+    if ((usuario.rol === 'redes' || usuario.rol === 'admin') && typeof iniciarEdicion === 'undefined') {
+      const cargar = (ruta) => new Promise((ok, mal) => {
+        document.head.append(Object.assign(document.createElement('script'), { src: new URL(ruta, RAIZ).href, onload: ok, onerror: mal }));
+      });
+      (async () => {
+        if (typeof el === 'undefined') await cargar('Js/util.js');
+        await cargar('Js/edicion.js');
+        await iniciarEdicion.enCualquierPagina();
+      })().catch((e) => console.error('No se ha podido cargar el editor', e));
+    }
     const salir = enlace(`Salir (${usuario.nombre})`, '#', 'boton-salir');
     salir.prepend(iconoPersona());
     salir.addEventListener('click', async (e) => {
