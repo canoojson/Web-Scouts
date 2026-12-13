@@ -25,6 +25,16 @@ main.container > .vacio {
   flex-wrap: wrap;
 }
 
+/* Al llegar desde un enlace a una publicación concreta (#pub-123): que no la tape el menú y se resalte. */
+.publicacion {
+  scroll-margin-top: 100px;
+  transition: box-shadow 0.4s;
+}
+
+.publicacion.destacada {
+  box-shadow: 0 0 0 4px #FFD700, 0 5px 12px rgba(0,0,0,0.12);
+}
+
 .publicacion-portada {
   flex: 1 1 350px;
   position: relative;

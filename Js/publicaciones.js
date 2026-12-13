@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Tarjeta de publicación: portada grande a la izquierda, texto y resto de fotos a la derecha.
   function tarjeta(p) {
     const [portada] = p.imagenes;
-    return el('section', { class: 'publicacion' },
+    return el('section', { class: 'publicacion', id: `pub-${p.id}` },
       portada
         ? el('button', { class: 'publicacion-portada', 'aria-label': 'Ver fotos', onclick: () => abrirVisor(p.imagenes, 0) },
             el('img', { src: portada.url, alt: portada.alt, class: 'publicacion-img', loading: 'lazy' }))
@@ -70,9 +70,27 @@ document.addEventListener('DOMContentLoaded', () => {
     await cargar();
   }
 
+  // Enlace a una publicación concreta (#pub-123, p. ej. desde el carrusel de la portada):
+  // se cargan más tandas hasta encontrarla, se baja hasta ella y se resalta un momento.
+  async function irAPublicacion() {
+    const id = location.hash.match(/^#pub-(\d+)$/)?.[1];
+    if (!id) return;
+    let destino = document.getElementById(`pub-${id}`);
+    for (let i = 0; !destino && !mas.hidden && i < 20; i++) {
+      await cargar();
+      destino = document.getElementById(`pub-${id}`);
+    }
+    if (!destino) return;
+    destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    destino.classList.add('destacada');
+    setTimeout(() => destino.classList.remove('destacada'), 2500);
+  }
+
   mas.onclick = cargar;
+  window.addEventListener('hashchange', irAPublicacion);
   (async () => {
     decorar = await iniciarEdicion({ seccion: () => seccion, recargar }).catch(() => decorar);
-    cargar();
+    await cargar();
+    irAPublicacion();
   })();
 });

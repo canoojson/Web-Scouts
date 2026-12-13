@@ -1,5 +1,5 @@
 // Carrusel de las últimas publicaciones en la portada (actividades de las secciones y del grupo).
-// Cada tarjeta lleva a la página de su sección. Sin sesión solo salen las públicas: si no hay ninguna,
+// Cada tarjeta lleva a esa publicación dentro de la página de su sección (#pub-<id>). Sin sesión solo salen las públicas: si no hay ninguna,
 // se invita a entrar (las de actividades suelen ser solo para miembros).
 document.addEventListener('DOMContentLoaded', async () => {
   const bloque = document.getElementById('ultimas');
@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   pista.replaceChildren(...publicaciones.map((p) => {
     const [portada] = p.imagenes;
     return el('li', { class: 'ultimas-item' },
-      el('a', { class: 'ultimas-tarjeta', href: paginaDeSeccion(p.seccion) ?? '#' },
+      el('a', { class: 'ultimas-tarjeta', href: paginaDeSeccion(p.seccion) ? `${paginaDeSeccion(p.seccion)}#pub-${p.id}` : '#' },
         portada
           ? el('img', { class: 'ultimas-foto', src: portada.url, alt: portada.alt || '', loading: 'lazy' })
           : el('img', { class: 'ultimas-foto ultimas-sin-foto', src: new URL(LOGOS[p.seccion] ?? LOGOS.grupo, RAIZ_WEB).href, alt: '', loading: 'lazy' }),
