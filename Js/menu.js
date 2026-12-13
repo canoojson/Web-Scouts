@@ -20,6 +20,39 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.prepend(saltar);
   }
 
+  // Al final del menú (a la derecha de «Acceder» / «Salir», que pone sesion.js delante):
+  // el Instagram del grupo y el botón de modo claro / oscuro.
+  const svg = (trazos) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${trazos}</svg>`;
+  const ICONO_INSTAGRAM = svg('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/>');
+  const ICONO_LUNA = svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>');
+  const ICONO_SOL = svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+  if (nav) {
+    const extra = document.createElement('div');
+    extra.className = 'nav-extra';
+    const instagram = document.createElement('a');
+    instagram.href = 'https://www.instagram.com/gsimpeesa243/';
+    instagram.target = '_blank';
+    instagram.rel = 'noopener';
+    instagram.title = 'Instagram del grupo';
+    instagram.setAttribute('aria-label', 'Instagram del grupo (se abre en otra pestaña)');
+    instagram.innerHTML = ICONO_INSTAGRAM;
+    extra.append(instagram);
+    if (window.cambiarTema) {
+      const tema = document.createElement('button');
+      tema.type = 'button';
+      const pintar = () => {
+        const oscuro = temaActual() === 'oscuro';
+        tema.innerHTML = oscuro ? ICONO_SOL : ICONO_LUNA;
+        tema.title = oscuro ? 'Modo claro' : 'Modo oscuro';
+        tema.setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+      };
+      tema.addEventListener('click', () => { cambiarTema(); pintar(); });
+      pintar();
+      extra.append(tema);
+    }
+    nav.append(extra);
+  }
+
   // Fondo oscuro que cubre la página mientras el menú móvil está abierto
   const fondo = document.createElement('div');
   fondo.className = 'menu-fondo';

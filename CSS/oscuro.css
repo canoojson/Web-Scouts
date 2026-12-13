@@ -1,0 +1,288 @@
+/* =====================================================
+   MODO OSCURO
+   Solo actúa con <html data-tema="oscuro"> (lo pone Js/tema.js). El modo claro no cambia:
+   cada regla repite el selector del CSS original con este prefijo, que tiene más prioridad.
+   Se carga en todas las páginas, después de sus otros CSS.
+   ===================================================== */
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark; /* barras de desplazamiento, calendarios y controles nativos oscuros */
+  --o-fondo: #000000;        /* negro puro (en pantallas OLED, píxeles apagados) */
+  --o-superficie: #121212;   /* tarjetas */
+  --o-elevada: #1e1e1e;      /* campos, miniaturas, desplegables */
+  --o-borde: #333333;
+  --o-texto: #e8e8e8;
+  --o-suave: #a6a6a6;
+  --o-verde: #8fca9c;      /* títulos y enlaces: el verde de la web, aclarado para leerse sobre oscuro */
+  --o-cabecera: #1a3322;
+  --o-pie: #000000;
+  --o-peligro: #f2b8b5;
+}
+
+/* ===== COMÚN (base.css) ===== */
+:root[data-tema="oscuro"] body { background-color: var(--o-fondo); color: var(--o-texto); }
+:root[data-tema="oscuro"] .header,
+:root[data-tema="oscuro"] .nav { background-color: var(--o-cabecera); }
+:root[data-tema="oscuro"] .dropdown-content { background-color: var(--o-elevada); box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5); }
+:root[data-tema="oscuro"] .dropdown-content a { color: var(--o-texto); }
+:root[data-tema="oscuro"] .dropdown-content a:hover,
+:root[data-tema="oscuro"] .dropdown-content a.active { background-color: var(--o-borde); color: #FFD700; }
+:root[data-tema="oscuro"] :focus-visible { outline-color: #FFD700; }
+:root[data-tema="oscuro"] .header .dropdown-content :focus-visible { outline-color: #FFD700; }
+:root[data-tema="oscuro"] .titulo-pagina h1 { color: var(--o-verde); }
+:root[data-tema="oscuro"] .titulo-pagina p { color: var(--o-suave); }
+:root[data-tema="oscuro"] .cta-button:hover { background-color: var(--o-texto); color: var(--o-cabecera); }
+:root[data-tema="oscuro"] .footer { background-color: var(--o-pie); color: var(--o-suave); border-top: 1px solid var(--o-borde); }
+:root[data-tema="oscuro"] a { color: var(--o-verde); }
+:root[data-tema="oscuro"] .nav a { color: #fff; }
+:root[data-tema="oscuro"] .nav a:hover,
+:root[data-tema="oscuro"] .nav a.active { color: #FFD700; }
+:root[data-tema="oscuro"] .nav a.boton-acceso,
+:root[data-tema="oscuro"] .cta-button,
+:root[data-tema="oscuro"] .saltar-contenido { color: #222; }
+:root[data-tema="oscuro"] .nav a.boton-acceso:hover,
+:root[data-tema="oscuro"] .nav a.boton-acceso.active { background-color: #fff; color: var(--o-cabecera); }
+@media (max-width: 768px) {
+  :root[data-tema="oscuro"] .dropdown.open .dropdown-content { background-color: rgba(0, 0, 0, 0.25); }
+  :root[data-tema="oscuro"] .dropdown-content a { color: #fff; }
+}
+
+/* ===== PORTADA (index.css) ===== */
+:root[data-tema="oscuro"] .activities { background-color: transparent; }
+:root[data-tema="oscuro"] .activity-card,
+:root[data-tema="oscuro"] .ultimas-tarjeta { background: var(--o-superficie); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4); }
+:root[data-tema="oscuro"] .activity-card h3,
+:root[data-tema="oscuro"] .ultimas-cabecera h2,
+:root[data-tema="oscuro"] .about h2,
+:root[data-tema="oscuro"] .activities h2 { color: var(--o-verde); }
+:root[data-tema="oscuro"] .join { background-color: var(--o-cabecera); }
+:root[data-tema="oscuro"] .ultimas-controles button { background: var(--o-superficie); border-color: var(--o-borde); color: var(--o-verde); }
+:root[data-tema="oscuro"] .ultimas-controles button:hover:not(:disabled) { background: var(--o-verde); color: var(--o-fondo); }
+:root[data-tema="oscuro"] .ultimas-sin-foto { background: var(--o-elevada); }
+:root[data-tema="oscuro"] .ultimas-meta,
+:root[data-tema="oscuro"] .ultimas-vacio { color: var(--o-suave); }
+:root[data-tema="oscuro"] .ultimas-cuerpo h3 { color: var(--o-texto); }
+:root[data-tema="oscuro"] .ultimas-texto { color: var(--o-suave); }
+:root[data-tema="oscuro"] .ultimas-chip { background: var(--o-verde); color: var(--o-fondo); }
+:root[data-tema="oscuro"] .ultimas-vacio a { color: var(--o-verde); }
+
+/* ===== PUBLICACIONES Y PÁGINAS DE CONTENIDO (publicaciones.css) ===== */
+:root[data-tema="oscuro"] .publicacion { background-color: var(--o-superficie); box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45); }
+:root[data-tema="oscuro"] .publicacion.destacada { box-shadow: 0 0 0 4px #FFD700, 0 5px 14px rgba(0, 0, 0, 0.45); }
+:root[data-tema="oscuro"] .publicacion-portada,
+:root[data-tema="oscuro"] .mas-fotos button,
+:root[data-tema="oscuro"] .bloque-fotos button,
+:root[data-tema="oscuro"] .bloque-fotos.una img { background: var(--o-elevada); }
+:root[data-tema="oscuro"] .contenido h2,
+:root[data-tema="oscuro"] .bloque h2 { color: var(--o-verde); }
+:root[data-tema="oscuro"] .fecha,
+:root[data-tema="oscuro"] .vacio { color: var(--o-suave); }
+
+/* ===== GALERÍA (galeria.css) ===== */
+:root[data-tema="oscuro"] .galeria h1 { color: var(--o-verde); }
+:root[data-tema="oscuro"] .subtitulo { color: var(--o-suave); }
+:root[data-tema="oscuro"] .foto { background: var(--o-elevada); }
+:root[data-tema="oscuro"] .borrar-foto:not(.confirmar) { background: rgba(27, 37, 30, 0.92); color: var(--o-texto); }
+
+/* ===== CONTACTO (contacto.css) ===== */
+:root[data-tema="oscuro"] .contact-form-section { background: var(--o-superficie); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+:root[data-tema="oscuro"] .contacto-cabecera { background: var(--o-cabecera); }
+:root[data-tema="oscuro"] #campos { border-top-color: var(--o-borde); }
+:root[data-tema="oscuro"] .paso-titulo,
+:root[data-tema="oscuro"] .motivo-titulo,
+:root[data-tema="oscuro"] .form-group > label,
+:root[data-tema="oscuro"] .grupo-opciones legend,
+:root[data-tema="oscuro"] .gracias h3 { color: var(--o-texto); }
+:root[data-tema="oscuro"] .paso-titulo small { color: var(--o-verde); }
+:root[data-tema="oscuro"] .motivo { background: var(--o-elevada); border-color: var(--o-borde); }
+:root[data-tema="oscuro"] .motivo:hover { border-color: var(--o-verde); }
+:root[data-tema="oscuro"] .motivo-icono { background: var(--o-borde); color: var(--o-verde); }
+:root[data-tema="oscuro"] .motivo-descripcion,
+:root[data-tema="oscuro"] .etiqueta-campo small,
+:root[data-tema="oscuro"] .ayuda-campo,
+:root[data-tema="oscuro"] .alternativa,
+:root[data-tema="oscuro"] .cargando,
+:root[data-tema="oscuro"] .gracias p { color: var(--o-suave); }
+:root[data-tema="oscuro"] .motivo:has(input:checked) { background: #2C5234; border-color: var(--o-verde); }
+:root[data-tema="oscuro"] .contact-form input:not([type="radio"]):not([type="checkbox"]),
+:root[data-tema="oscuro"] .contact-form textarea,
+:root[data-tema="oscuro"] .opcion { background: var(--o-elevada); border-color: var(--o-borde); color: var(--o-texto); }
+:root[data-tema="oscuro"] .contact-form input:not([type="radio"]):not([type="checkbox"]):focus,
+:root[data-tema="oscuro"] .contact-form textarea:focus { background: var(--o-fondo); border-color: var(--o-verde); box-shadow: 0 0 0 3px rgba(143, 202, 156, 0.6); }
+:root[data-tema="oscuro"] .opcion:has(input:checked) { background: #2C5234; border-color: var(--o-verde); color: #fff; }
+:root[data-tema="oscuro"] .consentimiento { background: var(--o-elevada); }
+:root[data-tema="oscuro"] .alternativa a { color: var(--o-verde); }
+:root[data-tema="oscuro"] .gracias-icono { box-shadow: 0 0 0 8px var(--o-elevada); }
+
+/* ===== AVISOS (contacto, gestión, editor) ===== */
+:root[data-tema="oscuro"] .aviso-error { background: #3d1d1b; color: var(--o-peligro); }
+:root[data-tema="oscuro"] .aviso-ok { background: #1e3a26; color: #cfe8d5; }
+
+/* ===== GESTIÓN, ACCESO Y CAMBIO DE CONTRASEÑA (gestion.css) ===== */
+:root[data-tema="oscuro"] h1 { color: var(--o-verde); }
+:root[data-tema="oscuro"] .hero h1 { color: #fff; }
+:root[data-tema="oscuro"] .panel-estrecho .formulario,
+:root[data-tema="oscuro"] .tarjeta { background: var(--o-superficie); box-shadow: 0 4px 25px rgba(0, 0, 0, 0.45); }
+:root[data-tema="oscuro"] .tarjeta h2,
+:root[data-tema="oscuro"] .tabla th { color: var(--o-verde); }
+:root[data-tema="oscuro"] input:not([type=radio]):not([type=checkbox]),
+:root[data-tema="oscuro"] textarea,
+:root[data-tema="oscuro"] select { background: var(--o-elevada); border-color: var(--o-borde); color: var(--o-texto); }
+:root[data-tema="oscuro"] input:focus,
+:root[data-tema="oscuro"] textarea:focus,
+:root[data-tema="oscuro"] select:focus { border-color: var(--o-verde); box-shadow: 0 0 0 3px rgba(143, 202, 156, 0.6); }
+:root[data-tema="oscuro"] .boton-secundario { background: transparent; border-color: var(--o-verde); color: var(--o-verde); }
+:root[data-tema="oscuro"] .boton-secundario:hover { background: var(--o-verde); color: var(--o-fondo); }
+:root[data-tema="oscuro"] .boton-peligro { background: transparent; border-color: var(--o-peligro); color: var(--o-peligro); }
+:root[data-tema="oscuro"] .boton-peligro:hover { background: #b3261e; border-color: #b3261e; color: #fff; }
+:root[data-tema="oscuro"] .miniaturas img,
+:root[data-tema="oscuro"] .editor-fotos img { background: var(--o-elevada); }
+:root[data-tema="oscuro"] .fila-publicacion,
+:root[data-tema="oscuro"] .tabla th,
+:root[data-tema="oscuro"] .tabla td { border-color: var(--o-borde); }
+:root[data-tema="oscuro"] .cabecera-publicacion h3 { color: var(--o-texto); }
+:root[data-tema="oscuro"] .meta { color: var(--o-suave); }
+:root[data-tema="oscuro"] .edicion { background: var(--o-elevada); }
+:root[data-tema="oscuro"] .pendiente { color: #f0c27a; }
+:root[data-tema="oscuro"] .enlace-secundario a { color: var(--o-verde); }
+
+/* ===== EDITOR DE PUBLICACIONES (edicion.css) ===== */
+:root[data-tema="oscuro"] .dialogo-editor { background: var(--o-superficie); color: var(--o-texto); }
+:root[data-tema="oscuro"] .editor { color: var(--o-texto); }
+:root[data-tema="oscuro"] .editor-cabecera h2 { color: var(--o-verde); }
+:root[data-tema="oscuro"] .editor-cerrar { color: var(--o-suave); }
+:root[data-tema="oscuro"] .editor input:not([type=radio]):not([type=checkbox]),
+:root[data-tema="oscuro"] .editor textarea,
+:root[data-tema="oscuro"] .editor select { background: var(--o-elevada); border-color: var(--o-borde); color: var(--o-texto); }
+:root[data-tema="oscuro"] .editor .cta-button:hover { background-color: var(--o-verde); color: var(--o-fondo); }
+:root[data-tema="oscuro"] .editor-fotos figure.marcada::after { color: var(--o-peligro); }
+
+/* ===== «¿ALGO NO FUNCIONA?» (reportar.css) ===== */
+:root[data-tema="oscuro"] .reportar-boton { background: var(--o-elevada); color: var(--o-texto); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--o-borde); }
+:root[data-tema="oscuro"] .reportar-dialogo { background: var(--o-superficie); color: var(--o-texto); }
+:root[data-tema="oscuro"] .reportar-form h2,
+:root[data-tema="oscuro"] .reportar-estado.ok { color: var(--o-verde); }
+:root[data-tema="oscuro"] .reportar-ayuda { color: var(--o-suave); }
+:root[data-tema="oscuro"] .reportar-campo textarea,
+:root[data-tema="oscuro"] .reportar-campo input { border-color: var(--o-borde); }
+:root[data-tema="oscuro"] .reportar-estado.error { color: var(--o-peligro); }
+:root[data-tema="oscuro"] .reportar-cancelar { background: var(--o-borde); color: var(--o-texto); }
+
+/* ===== FICHAS (Pages/Fichas/fichas.css) =====
+   La aplicación se oscurece; la hoja de la ficha (.hoja y .doc) sigue blanca, porque es el papel
+   que se imprime o se descarga. */
+:root[data-tema="oscuro"] .fichas-app {
+  --fondo: var(--o-fondo);
+  --texto: var(--o-texto);
+  --gris: var(--o-suave);
+  --borde: var(--o-borde);
+  --lavanda-cl: #2e2540;
+  --lavanda: #8b7aa6;
+  background: var(--o-fondo);
+}
+/* Botones: con :where() el prefijo no suma prioridad, así los botones principales (verdes)
+   de fichas.css, que tienen selectores más concretos, siguen ganando y no se tocan. */
+:where(:root[data-tema="oscuro"]) .fichas-app button,
+:where(:root[data-tema="oscuro"]) .fichas-app .pasos button,
+:where(:root[data-tema="oscuro"]) .fichas-app .editor button.sec,
+:where(:root[data-tema="oscuro"]) .fichas-app .lateral button.sec,
+:where(:root[data-tema="oscuro"]) .fichas-app .fichas-barra button.sec { background: var(--o-superficie); color: var(--o-verde); }
+:where(:root[data-tema="oscuro"]) .fichas-app .editor .chip { background: var(--o-superficie); color: var(--o-texto); }
+:root[data-tema="oscuro"] .fichas-app .tarjeta,
+:root[data-tema="oscuro"] .fichas-app details.bloque { background: var(--o-superficie); }
+:root[data-tema="oscuro"] .fichas-app .pasos button .num,
+:root[data-tema="oscuro"] .fichas-app .badge,
+:root[data-tema="oscuro"] .fichas-app .k-cat,
+:root[data-tema="oscuro"] .fichas-app .cols h4,
+:root[data-tema="oscuro"] .fichas-app .k-grupo h5,
+:root[data-tema="oscuro"] .fichas-app details.bloque > summary::before,
+:root[data-tema="oscuro"] .fichas-app .doc-fila a:hover,
+:root[data-tema="oscuro"] .fichas-barra h1 { color: var(--o-verde); }
+:root[data-tema="oscuro"] .fichas-app .pasos button.activo .num { color: #2C5234; }
+:root[data-tema="oscuro"] .fichas-app button:focus-visible,
+:root[data-tema="oscuro"] .fichas-app input:focus-visible,
+:root[data-tema="oscuro"] .fichas-app select:focus-visible,
+:root[data-tema="oscuro"] .fichas-app textarea:focus-visible,
+:root[data-tema="oscuro"] .fichas-app summary:focus-visible { outline-color: #FFD700; }
+:root[data-tema="oscuro"] .fichas-app input[type=text],
+:root[data-tema="oscuro"] .fichas-app input[type=date],
+:root[data-tema="oscuro"] .fichas-app input[type=time],
+:root[data-tema="oscuro"] .fichas-app input[type=email],
+:root[data-tema="oscuro"] .fichas-app input[type=search],
+:root[data-tema="oscuro"] .fichas-app input[type=number],
+:root[data-tema="oscuro"] .fichas-app select,
+:root[data-tema="oscuro"] .fichas-app textarea { background: var(--o-elevada); color: var(--o-texto); }
+:root[data-tema="oscuro"] .fichas-app label.campo { color: var(--o-texto); }
+:root[data-tema="oscuro"] .fichas-app .k-item { border-top-color: var(--o-borde); }
+:root[data-tema="oscuro"] .fichas-app .k-item.puesto { background: var(--o-elevada); }
+:root[data-tema="oscuro"] .fichas-app .nivel.TRIVIAL,
+:root[data-tema="oscuro"] .fichas-app .nivel.TOLERABLE { background: #1e3a26; }
+:root[data-tema="oscuro"] .fichas-app .nivel.MODERADO { background: #3d3118; }
+:root[data-tema="oscuro"] .fichas-app .nivel.IMPORTANTE,
+:root[data-tema="oscuro"] .fichas-app .nivel.INTOLERABLE { background: #3d1d1b; }
+:root[data-tema="oscuro"] .fichas-app .conflicto { background: #3d3118; }
+:root[data-tema="oscuro"] .fichas-app .hoja {
+  /* El papel conserva los colores del modo claro. */
+  color-scheme: light;
+  --fondo: #f6f4f9;
+  --texto: #1f1a29;
+  --gris: #6b6478;
+  --borde: #ddd6e8;
+  --lavanda-cl: #ece6f4;
+  --lavanda: #b1a1c7;
+  background: #fff;
+  color: #1f1a29;
+}
+:root[data-tema="oscuro"] .fichas-app .hoja a { color: inherit; }
+
+/* ===== BOTONES DEL MENÚ: INSTAGRAM Y TEMA (los añade menu.js) ===== */
+/* (Estos estilos valen para los dos modos.) */
+.nav-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.nav .nav-extra a,
+.nav-extra button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.nav .nav-extra a:hover,
+.nav-extra button:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #FFD700;
+}
+
+.nav-extra svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 768px) {
+  .nav-extra {
+    margin: 1rem 0 0 1rem;
+  }
+  .nav .nav-extra a {
+    border-top: none;
+  }
+}
