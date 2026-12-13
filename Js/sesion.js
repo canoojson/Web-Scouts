@@ -53,7 +53,7 @@
       if (clase) a.className = clase;
       a.href = href;
       if (a.href === location.href.split(/[?#]/)[0]) a.classList.add('active');
-      nav.appendChild(a);
+      nav.insertBefore(a, nav.querySelector('.nav-extra')); // delante de Instagram y el tema (menu.js)
       return a;
     };
 
