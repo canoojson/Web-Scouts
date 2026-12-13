@@ -14,37 +14,43 @@ document.addEventListener('DOMContentLoaded', async () => {
   let puedeBorrar = false;
 
   // Primer clic: pide confirmación en el propio botón; segundo clic (en 4 s): borra.
+  // La etiqueta para el lector de pantalla cambia con el estado, igual que lo que se ve.
   function botonBorrar(img) {
     let pendiente = null;
+    const que = img.alt ? `${img.alt.charAt(0).toLowerCase()}${img.alt.slice(1)}` : 'esta foto';
+    const estado = (texto, etiqueta, confirmar = false) => {
+      boton.textContent = texto;
+      boton.setAttribute('aria-label', etiqueta);
+      boton.classList.toggle('confirmar', confirmar);
+    };
+    const reposo = () => estado('🗑', `Borrar ${que}`);
     const boton = el('button', {
-      class: 'borrar-foto', type: 'button', title: 'Borrar esta foto', 'aria-label': 'Borrar esta foto',
+      class: 'borrar-foto', type: 'button', title: 'Borrar esta foto',
       onclick: async () => {
         if (!pendiente) {
-          boton.classList.add('confirmar');
-          boton.textContent = '¿Borrar?';
-          pendiente = setTimeout(() => {
-            pendiente = null;
-            boton.classList.remove('confirmar');
-            boton.textContent = '🗑';
-          }, 4000);
+          estado('¿Borrar?', `¿Seguro? Pulsa otra vez para borrar ${que}`, true);
+          pendiente = setTimeout(() => { pendiente = null; reposo(); }, 4000);
           return;
         }
         clearTimeout(pendiente);
         boton.disabled = true;
-        boton.textContent = 'Borrando…';
+        estado('Borrando…', `Borrando ${que}`, true);
         try {
           await api(`/api/imagenes/${img.id}`, { method: 'DELETE' });
-          fotos.splice(fotos.indexOf(img), 1);
+          const pos = fotos.indexOf(img);
+          fotos.splice(pos, 1);
           pintar();
+          // El foco pasa a la foto que ocupa su lugar (o a la última), para no perderlo.
+          contenedor.children[Math.min(pos, fotos.length - 1)]?.querySelector('.foto')?.focus();
         } catch (e) {
           boton.disabled = false;
-          boton.classList.remove('confirmar');
-          boton.textContent = '🗑';
           pendiente = null;
+          reposo();
           alertaError(e);
         }
       },
-    }, '🗑');
+    });
+    reposo();
     return boton;
   }
 
@@ -57,7 +63,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function celda(img, i) {
     return el('div', { class: 'celda' },
-      el('button', { class: 'foto', 'aria-label': `Ver foto ${i + 1}`, onclick: () => abrirVisor(fotos, i) },
+      el('button', { class: 'foto', 'aria-label': img.alt ? `Ver ${img.alt.charAt(0).toLowerCase()}${img.alt.slice(1)}` : `Ver foto ${i + 1}`, onclick: () => abrirVisor(fotos, i) },
         el('img', { src: img.url, alt: img.alt, loading: 'lazy' })),
       puedeBorrar ? botonBorrar(img) : null,
     );

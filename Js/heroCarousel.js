@@ -9,6 +9,9 @@
   let fotos = FOTOS_FIJAS;
   let actual = 0;
   let temporizador;
+  // Quien pide menos movimiento en su sistema empieza con el carrusel parado.
+  let pausado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let boton;
 
   // Las fotos de la API (lo que puede ver quien visita: sin sesión, solo las públicas).
   async function fotosRecientes() {
@@ -44,17 +47,31 @@
   function cambiar(delta) {
     clearInterval(temporizador);
     mostrar(actual + delta);
-    temporizador = setInterval(() => mostrar(actual + 1), INTERVALO);
+    if (!pausado) temporizador = setInterval(() => mostrar(actual + 1), INTERVALO);
+  }
+
+  // Botón para parar o seguir el cambio automático de fotos (contenido que se mueve solo).
+  function pintarBoton() {
+    boton.textContent = pausado ? '▶' : '❚❚';
+    boton.setAttribute('aria-label', pausado ? 'Reanudar las fotos de fondo' : 'Pausar las fotos de fondo');
+    boton.setAttribute('aria-pressed', pausado);
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    boton = el('button', {
+      type: 'button', class: 'hero-pausa',
+      onclick: () => { pausado = !pausado; pintarBoton(); cambiar(pausado ? 0 : 1); },
+    });
+    pintarBoton();
+    document.getElementById('hero').append(boton);
     const recientes = await fotosRecientes();
     if (recientes.length) fotos = recientes;
     cambiar(0);
   });
 
-  // Control con las flechas del teclado
+  // Flechas del teclado: cambian la foto, salvo que se esté escribiendo o moviendo por otro control.
   document.addEventListener('keydown', (e) => {
+    if (document.activeElement !== document.body) return;
     if (e.key === 'ArrowLeft') cambiar(-1);
     else if (e.key === 'ArrowRight') cambiar(1);
   });

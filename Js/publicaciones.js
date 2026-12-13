@@ -13,9 +13,12 @@ document.addEventListener('DOMContentLoaded', () => {
   let cursor = null;
   let decorar = (nodo) => nodo; // añade el lápiz ✎ si se puede editar (ver edicion.js)
 
+  // Nombre del botón de cada foto: su descripción, para que el lector de pantalla no diga solo «foto 3».
+  const nombreFoto = (img, i) => (img.alt ? `Ver ${img.alt.charAt(0).toLowerCase()}${img.alt.slice(1)}` : `Ver foto ${i + 1}`);
+
   const miniaturas = (imagenes, desde) =>
     el('div', { class: 'mas-fotos' }, imagenes.slice(desde).map((img, i) =>
-      el('button', { 'aria-label': `Ver foto ${desde + i + 1}`, onclick: () => abrirVisor(imagenes, desde + i) },
+      el('button', { 'aria-label': nombreFoto(img, desde + i), onclick: () => abrirVisor(imagenes, desde + i) },
         el('img', { src: img.url, alt: img.alt, loading: 'lazy' }))));
 
   // Tarjeta de publicación: portada grande a la izquierda, texto y resto de fotos a la derecha.
@@ -23,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const [portada] = p.imagenes;
     return el('section', { class: 'publicacion', id: `pub-${p.id}` },
       portada
-        ? el('button', { class: 'publicacion-portada', 'aria-label': 'Ver fotos', onclick: () => abrirVisor(p.imagenes, 0) },
+        ? el('button', { class: 'publicacion-portada', 'aria-label': `Ver las fotos de «${p.titulo}»`, onclick: () => abrirVisor(p.imagenes, 0) },
             el('img', { src: portada.url, alt: portada.alt, class: 'publicacion-img', loading: 'lazy' }))
         : null,
       el('div', { class: 'contenido' },
@@ -42,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
       p.texto ? el('p', { class: 'texto' }, p.texto) : null,
       p.imagenes.length
         ? el('div', { class: `bloque-fotos${p.imagenes.length === 1 ? ' una' : ''}` }, p.imagenes.map((img, i) =>
-            el('button', { 'aria-label': `Ver foto ${i + 1}`, onclick: () => abrirVisor(p.imagenes, i) },
+            el('button', { 'aria-label': nombreFoto(img, i), onclick: () => abrirVisor(p.imagenes, i) },
               el('img', { src: img.url, alt: img.alt, loading: 'lazy' }))))
         : null,
     );

@@ -72,9 +72,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('resize', actualizarBotones);
   actualizarBotones();
 
-  // Avance automático, salvo que se haya pedido menos movimiento.
+  // Avance automático, salvo que se haya pedido menos movimiento. Se para solo mientras el ratón
+  // o el foco están en el carrusel, y del todo con el botón de pausa.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     let parado = false;
+    let pausado = false;
+    const pausa = bloque.querySelector('.ultimas-pausa');
+    pausa.hidden = false;
+    pausa.addEventListener('click', () => {
+      pausado = !pausado;
+      pausa.textContent = pausado ? '▶' : '❚❚';
+      pausa.setAttribute('aria-label', pausado ? 'Reanudar el avance automático' : 'Pausar el avance automático');
+      pausa.setAttribute('aria-pressed', pausado);
+    });
     const parar = () => { parado = true; };
     const seguir = () => { parado = false; };
     bloque.addEventListener('mouseenter', parar);
@@ -82,6 +92,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     bloque.addEventListener('focusin', parar);
     bloque.addEventListener('focusout', seguir);
     pista.addEventListener('touchstart', parar, { passive: true });
-    setInterval(() => { if (!parado && !document.hidden) mover(1); }, INTERVALO);
+    setInterval(() => { if (!parado && !pausado && !document.hidden) mover(1); }, INTERVALO);
   }
 });
