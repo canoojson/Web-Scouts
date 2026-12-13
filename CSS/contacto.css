@@ -227,7 +227,7 @@ body {
   outline: none;
   background: #fff;
   border-color: #2C5234;
-  box-shadow: 0 0 0 4px rgba(44, 82, 52, 0.15);
+  box-shadow: 0 0 0 3px rgba(44, 82, 52, 0.55); /* foco bien visible (contraste ≥ 3:1) */
 }
 .ayuda-campo {
   color: #6b766d;

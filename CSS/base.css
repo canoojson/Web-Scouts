@@ -148,10 +148,58 @@ body > * {
   color: #2C5234;
 }
 
+/* Con el ratón se abre al pasar por encima; con el teclado o al tocar, con la clase .open (menu.js). */
 .dropdown:hover .dropdown-content,
-.dropdown:focus-within .dropdown-content,
 .dropdown.open .dropdown-content {
   display: block;
+}
+
+/* ===== ACCESIBILIDAD: FOCO DEL TECLADO Y «SALTAR AL CONTENIDO» ===== */
+/* Borde bien visible al moverse con el tabulador (no con el ratón): verde sobre fondo claro,
+   amarillo sobre los fondos oscuros (cabecera, pie, foto de la portada, visor). */
+:focus-visible {
+  outline: 3px solid #2C5234;
+  outline-offset: 2px;
+}
+
+.header :focus-visible,
+.footer :focus-visible,
+.hero :focus-visible,
+.visor :focus-visible {
+  outline-color: #FFD700;
+}
+
+@media (min-width: 769px) {
+  .header .dropdown-content :focus-visible { /* el desplegable es claro */
+    outline-color: #2C5234;
+    outline-offset: -3px;
+  }
+}
+
+/* Primer enlace de cada página (lo añade menu.js): oculto hasta que recibe el foco. */
+.saltar-contenido {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 100;
+  background: #FFD700;
+  color: #222;
+  font-weight: 600;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0 0 8px 8px;
+  text-decoration: none;
+}
+
+.saltar-contenido:focus {
+  top: 0;
+}
+
+main {
+  scroll-margin-top: 100px; /* al saltar al contenido, que no lo tape el menú fijo */
+}
+
+main:focus {
+  outline: none; /* recibe el foco al saltar, pero no es un control */
 }
 
 /* ===== TÍTULO DE LAS SUBPÁGINAS ===== */
@@ -327,8 +375,7 @@ body > * {
   }
 
   /* En móvil los submenús se abren al tocar, no al pasar el ratón */
-  .dropdown:hover .dropdown-content,
-  .dropdown:focus-within .dropdown-content {
+  .dropdown:hover .dropdown-content {
     display: none;
   }
 

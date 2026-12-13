@@ -3,6 +3,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const toggle = document.querySelector('.menu-toggle');
   const nav = document.querySelector('.nav');
 
+  // «Saltar al contenido»: primer elemento al que llega el tabulador; lleva al <main> de la página.
+  const principal = document.querySelector('main');
+  if (principal) {
+    principal.id ||= 'contenido';
+    principal.tabIndex = -1;
+    const saltar = document.createElement('a');
+    saltar.className = 'saltar-contenido';
+    saltar.href = `#${principal.id}`;
+    saltar.textContent = 'Saltar al contenido';
+    saltar.addEventListener('click', (event) => {
+      event.preventDefault();
+      principal.focus();
+      principal.scrollIntoView();
+    });
+    document.body.prepend(saltar);
+  }
+
   // Fondo oscuro que cubre la página mientras el menú móvil está abierto
   const fondo = document.createElement('div');
   fondo.className = 'menu-fondo';
@@ -36,23 +53,46 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.matches) setMenuAbierto(false);
   });
 
-  // Submenús: se abren al tocar (en escritorio también se abren al pasar el ratón)
+  // Submenús: se abren al tocar (en escritorio también se abren al pasar el ratón).
+  // «Historia» y «Documentos» no son enlaces sino botones que abren un submenú:
+  // se anuncian así al lector de pantalla, con su estado (abierto o cerrado).
+  const abrirSubmenu = (dropdown, abierto) => {
+    dropdown.classList.toggle('open', abierto);
+    dropdown.querySelector(':scope > a').setAttribute('aria-expanded', abierto);
+  };
+  const cerrarSubmenus = (salvo) => document.querySelectorAll('.dropdown.open').forEach((d) => {
+    if (d !== salvo) abrirSubmenu(d, false);
+  });
   document.querySelectorAll('.dropdown > a').forEach((enlace) => {
+    const dropdown = enlace.parentElement;
+    enlace.setAttribute('role', 'button');
+    enlace.setAttribute('aria-haspopup', 'true');
+    enlace.setAttribute('aria-expanded', 'false');
     enlace.addEventListener('click', (event) => {
       event.preventDefault();
-      const dropdown = enlace.parentElement;
-      document.querySelectorAll('.dropdown.open').forEach((otro) => {
-        if (otro !== dropdown) otro.classList.remove('open');
-      });
-      dropdown.classList.toggle('open');
+      cerrarSubmenus(dropdown);
+      abrirSubmenu(dropdown, !dropdown.classList.contains('open'));
+    });
+    // Como botón, también se activa con la barra espaciadora.
+    enlace.addEventListener('keydown', (event) => {
+      if (event.key === ' ') { event.preventDefault(); enlace.click(); }
+    });
+    // Escape dentro de un submenú lo cierra y devuelve el foco a su botón.
+    dropdown.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && dropdown.classList.contains('open')) {
+        abrirSubmenu(dropdown, false);
+        enlace.focus();
+      }
+    });
+    // Al salir con el tabulador del submenú, se cierra.
+    dropdown.addEventListener('focusout', (event) => {
+      if (!dropdown.contains(event.relatedTarget)) abrirSubmenu(dropdown, false);
     });
   });
 
   // Cierra los submenús al tocar fuera del menú
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('.dropdown')) {
-      document.querySelectorAll('.dropdown.open').forEach((d) => d.classList.remove('open'));
-    }
+    if (!event.target.closest('.dropdown')) cerrarSubmenus();
   });
 
   // Marca como activa la página actual (y su apartado del menú)
