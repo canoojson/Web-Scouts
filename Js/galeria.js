@@ -1,11 +1,13 @@
 // Galería: solo las fotos de las actividades, la más nueva primero, en cuadrícula.
 // Al pulsar una se abre el visor y se puede pasar por todas las fotos cargadas.
+// El botón «Presentación» las pasa solas a pantalla completa, cargando más según avanza.
 // Los textos de cada actividad están en la página de Actividades.
 // La comisión de redes y los administradores ven una papelera en cada foto para borrarla
 // (el servidor también lo comprueba: DELETE /api/imagenes/:id).
 document.addEventListener('DOMContentLoaded', async () => {
   const contenedor = document.getElementById('fotos');
   const mas = document.getElementById('mas');
+  const presentacion = document.getElementById('presentacion');
   const vacio = document.getElementById('vacio');
   const POR_PAGINA = 12; // publicaciones por tanda (cada una trae todas sus fotos)
 
@@ -73,9 +75,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   function pintar() {
     contenedor.replaceChildren(...fotos.map(celda));
     vacio.hidden = fotos.length > 0;
+    presentacion.hidden = fotos.length === 0;
   }
 
-  async function cargar(reiniciar) {
+  // Una carga detrás de otra: «Cargar más» y la presentación podrían pedir la misma tanda a la vez.
+  let enCurso = Promise.resolve();
+  const cargar = (reiniciar) => (enCurso = enCurso.then(() => cargarTanda(reiniciar)));
+
+  // Devuelve true si puede haber más fotos por cargar.
+  async function cargarTanda(reiniciar) {
     if (reiniciar) { fotos.length = 0; ultimoId = null; }
     // Solo actividades: no muestra nudos, códigos ni páginas de contenido.
     const q = new URLSearchParams({ limite: POR_PAGINA, grupo: 'actividades,general' });
@@ -86,13 +94,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (lista.length) ultimoId = lista.at(-1).id;
       mas.hidden = lista.length < POR_PAGINA;
       pintar();
+      return !mas.hidden;
     } catch {
       vacio.textContent = 'No se pueden cargar las fotos ahora mismo.';
       vacio.hidden = false;
+      return false;
     }
   }
 
   mas.onclick = () => cargar(false);
+  presentacion.onclick = () => abrirVisor(fotos, 0, {
+    presentacion: true,
+    cargarMas: mas.hidden ? null : () => cargar(false),
+  });
 
   const usuario = await usuarioActual;
   document.getElementById('nota-sesion').hidden = !!usuario;

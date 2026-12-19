@@ -59,6 +59,10 @@ body {
   color: #666;
 }
 
+#presentacion[hidden] {
+  display: none;
+}
+
 #mas {
   display: block;
   margin: 1rem auto 0;
