@@ -9,7 +9,7 @@
 
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat, readFile, writeFile, unlink, mkdtemp, rm } from 'node:fs/promises';
+import { stat, readFile, writeFile, unlink, mkdtemp, rm, mkdir, rename } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import os from 'node:os';
@@ -115,7 +115,34 @@ async function guardarImagenes(pubId, archivos, alts = []) {
 }
 
 const borrarArchivos = (nombres) =>
-  Promise.all(nombres.map((n) => unlink(path.join(IMAGENES, n)).catch(() => {})));
+  Promise.all(nombres.flatMap((n) => [path.join(IMAGENES, n), ...ANCHOS.map((a) => rutaMiniatura(n, a))]
+    .map((f) => unlink(f).catch(() => {}))));
+
+// Versiones reducidas en WebP: se crean con vipsthumbnail la primera vez que se piden y se guardan.
+const MINIATURAS = path.join(DATOS, 'miniaturas');
+const ANCHOS = [640, 1280];
+const rutaMiniatura = (archivo, ancho) => path.join(MINIATURAS, `${archivo}-${ancho}.webp`);
+
+// De una en una: la primera visita a la galería puede pedir cien a la vez.
+let colaMiniaturas = Promise.resolve();
+function miniatura(archivo, ancho) {
+  const destino = rutaMiniatura(archivo, ancho);
+  const tarea = colaMiniaturas.then(async () => {
+    if (await stat(destino).catch(() => null)) return destino;
+    await mkdir(MINIATURAS, { recursive: true });
+    const parcial = `${destino}.parcial.webp`;
+    await new Promise((bien, mal) => {
+      // «640x>»: solo reduce, nunca amplía. keep=none quita los metadatos (también la ubicación).
+      const p = spawn('vipsthumbnail', [path.join(IMAGENES, archivo), '-s', `${ancho}x>`, '-o', `${parcial}[Q=75,keep=none]`], { stdio: 'ignore', timeout: 30_000 });
+      p.on('error', mal);
+      p.on('close', (codigo) => (codigo === 0 ? bien() : mal(new Error(`vipsthumbnail terminó con ${codigo}`))));
+    });
+    await rename(parcial, destino);
+    return destino;
+  });
+  colaMiniaturas = tarea.catch(() => {});
+  return tarea;
+}
 
 // ---------- Sesión ----------
 
@@ -156,7 +183,8 @@ function conImagenes(pub) {
   pub.imagenes = bd
     .prepare('SELECT id, archivo, texto_alt, orden FROM imagenes WHERE publicacion_id = ? ORDER BY orden')
     .all(pub.id)
-    .map((i) => ({ id: i.id, url: `/imagenes/${i.archivo}`, alt: i.texto_alt }));
+    // mini: cuadrículas y tarjetas; media: fondo de la portada; url: la foto completa (visor).
+    .map((i) => ({ id: i.id, url: `/imagenes/${i.archivo}`, mini: `/imagenes/${i.archivo}?ancho=640`, media: `/imagenes/${i.archivo}?ancho=1280`, alt: i.texto_alt }));
   return pub;
 }
 
@@ -382,13 +410,39 @@ ruta('GET', '/imagenes/:archivo', async (req, res, u, url, { archivo }) => {
     'SELECT i.archivo, i.tipo_mime, i.bytes, p.visibilidad FROM imagenes i JOIN publicaciones p ON p.id = i.publicacion_id WHERE i.archivo = ?',
   ).get(archivo);
   if (!img || !puedeVer(u, img)) fallo(404, 'No existe');
-  res.writeHead(200, {
-    'content-type': img.tipo_mime,
-    'content-length': img.bytes,
-    'cache-control': img.visibilidad === 'publica' ? 'public, max-age=31536000, immutable' : 'private, max-age=86400',
-    'x-content-type-options': 'nosniff',
-  });
-  createReadStream(path.join(IMAGENES, img.archivo)).pipe(res);
+  let [abs, tipo, bytes] = [path.join(IMAGENES, img.archivo), img.tipo_mime, img.bytes];
+  let cache = img.visibilidad === 'publica' ? 'public, max-age=31536000, immutable' : 'private, max-age=86400';
+  const ancho = Number(url.searchParams.get('ancho'));
+  if (ANCHOS.includes(ancho)) {
+    try {
+      abs = await miniatura(img.archivo, ancho);
+      [tipo, bytes] = ['image/webp', (await stat(abs)).size];
+    } catch (e) {
+      // Sin miniatura se manda la foto completa, sin guardarla en caché para volver a intentarlo.
+      console.error(`Miniatura de ${img.archivo}:`, e.message);
+      cache = 'no-store';
+    }
+  }
+  res.writeHead(200, { 'content-type': tipo, 'content-length': bytes, 'cache-control': cache, 'x-content-type-options': 'nosniff' });
+  createReadStream(abs).pipe(res);
+});
+
+// ----- Visitas (solo admin) -----
+// Solo cuántas veces se abre cada página al día: ni IP, ni cookies, ni quién.
+
+const ROBOT = /bot|crawl|spider|slurp|preview|lighthouse|headless|curl|wget|python|monitor/i;
+const sumarVisita = bd.prepare(`INSERT INTO visitas (dia, pagina, n) VALUES (date('now', 'localtime'), ?, 1)
+  ON CONFLICT (dia, pagina) DO UPDATE SET n = n + 1`);
+function contarVisita(req, pagina) {
+  if (req.method !== 'GET' || ROBOT.test(req.headers['user-agent'] ?? 'bot')) return;
+  try { sumarVisita.run(pagina); } catch (e) { console.error('Visitas:', e.message); } // nunca impide ver la página
+}
+
+// Visitas de cada página en los últimos 30 días.
+ruta('GET', '/api/visitas', (req, res, u) => {
+  exigirAdmin(u);
+  json(res, 200, bd.prepare(`SELECT pagina, sum(n) AS n FROM visitas WHERE dia > date('now', 'localtime', '-30 days')
+    GROUP BY pagina ORDER BY n DESC`).all());
 });
 
 // ----- Gestión de usuarios (solo admin) -----
@@ -684,6 +738,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
   '.ico': 'image/x-icon', '.webp': 'image/webp', '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
 const OCULTO = /(^|\/)(\.|API\/|datos\/|PHP\/)/;
@@ -692,6 +747,14 @@ const OCULTO = /(^|\/)(\.|API\/|datos\/|PHP\/)/;
 const VERSION = Date.now().toString(36);
 // href/src de archivos .css o .js propios (sin «:», o sea sin http…, y sin «?» ni «#» ya puestos).
 const ENLACE_LOCAL = /((?:href|src)=")([^"?#:]+\.(?:css|js))"/g;
+
+const leerPagina = async (abs) => Buffer.from((await readFile(abs, 'utf8')).replace(ENLACE_LOCAL, `$1$2?v=${VERSION}"`));
+
+async function servir404(req, res) {
+  const cuerpo = await leerPagina(path.join(WEB, 'Pages/404.html'));
+  res.writeHead(404, { 'content-type': MIME['.html'], 'content-length': cuerpo.length, 'cache-control': 'no-store' });
+  res.end(req.method === 'HEAD' ? undefined : cuerpo);
+}
 
 async function servirEstatico(req, res, url) {
   let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
@@ -704,6 +767,7 @@ async function servirEstatico(req, res, url) {
   // «no-cache»: el navegador (y Cloudflare) pueden guardarlo, pero preguntan antes de usarlo; si no ha cambiado
   // se responde 304 sin cuerpo. Así, tras desplegar, nadie se queda con JS o CSS viejos.
   const html = tipo.startsWith('text/html');
+  if (html) contarVisita(req, rel);
   const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}${html ? '-' + VERSION : ''}"`;
   const cabeceras = { 'content-type': tipo, 'cache-control': 'no-cache', etag, 'last-modified': st.mtime.toUTCString() };
   if (req.headers['if-none-match'] === etag) { res.writeHead(304, cabeceras); return res.end(); }
@@ -711,7 +775,7 @@ async function servirEstatico(req, res, url) {
     // Cloudflare guarda CSS y JS en su caché varias horas aunque digamos «no-cache». Por eso cada página
     // enlaza sus CSS y JS con «?v=<versión>»: tras desplegar (y reiniciar) cambia la versión, la dirección
     // es nueva y nadie recibe estilos o scripts viejos.
-    const cuerpo = Buffer.from((await readFile(abs, 'utf8')).replace(ENLACE_LOCAL, `$1$2?v=${VERSION}"`));
+    const cuerpo = await leerPagina(abs);
     res.writeHead(200, { ...cabeceras, 'content-length': cuerpo.length });
     return res.end(req.method === 'HEAD' ? undefined : cuerpo);
   }
@@ -755,7 +819,15 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/api/')) fallo(404, 'No existe');
     if (req.method !== 'GET' && req.method !== 'HEAD') fallo(405, 'Método no permitido');
-    await servirEstatico(req, res, url);
+    try {
+      await servirEstatico(req, res, url);
+    } catch (e) {
+      // decodeURIComponent lanza URIError con direcciones mal escritas (/%).
+      if (e.estado !== 404 && !(e instanceof URIError)) throw e;
+      // Página propia para quien navega; a lo demás (imágenes, scripts…) le basta el código.
+      if (!req.headers.accept?.includes('text/html')) fallo(404, 'No existe');
+      await servir404(req, res);
+    }
   } catch (e) {
     if (!(e instanceof ErrorHttp)) console.error(e);
     if (!res.headersSent) json(res, e.estado ?? 500, { error: e instanceof ErrorHttp ? e.message : 'Error interno' });

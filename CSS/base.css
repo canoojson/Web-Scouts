@@ -50,6 +50,7 @@ body > * {
 
 .logo {
   height: 60px;
+  width: auto;
 }
 
 .nav a {
@@ -310,6 +311,19 @@ main:focus {
   padding: 1.5rem 0;
   font-size: 0.9rem;
 }
+
+.footer a {
+  color: inherit;
+}
+
+/* ===== PRIVACIDAD, TÉRMINOS Y 404 ===== */
+.legal { padding-bottom: 3rem; }
+.legal > * { max-width: 750px; }
+
+.legal h2 { margin: 2rem 0 0.5rem; color: #2C5234; }
+.legal h3 { margin: 1.25rem 0 0.25rem; }
+.legal p, .legal ul { margin-bottom: 0.75rem; }
+.legal ul { padding-left: 1.5rem; }
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {

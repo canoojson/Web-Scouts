@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function celda(img, i) {
     return el('div', { class: 'celda' },
       el('button', { class: 'foto', 'aria-label': img.alt ? `Ver ${img.alt.charAt(0).toLowerCase()}${img.alt.slice(1)}` : `Ver foto ${i + 1}`, onclick: () => abrirVisor(fotos, i) },
-        el('img', { src: img.url, alt: img.alt, loading: 'lazy' })),
+        el('img', { src: img.mini, alt: img.alt, loading: 'lazy' })),
       puedeBorrar ? botonBorrar(img) : null,
     );
   }
