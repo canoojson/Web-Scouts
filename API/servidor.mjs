@@ -9,7 +9,7 @@
 
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat, readFile, writeFile, unlink, mkdtemp, rm } from 'node:fs/promises';
+import { stat, readFile, writeFile, unlink, mkdtemp, rm, mkdir, rename } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import os from 'node:os';
@@ -87,6 +87,32 @@ function tipoImagen(b) {
   return null;
 }
 
+function vips(orden, args) {
+  return new Promise((bien, mal) => {
+    const p = spawn(orden, args, { stdio: 'ignore', timeout: 30_000 });
+    p.on('error', mal);
+    p.on('close', (codigo) => (codigo === 0 ? bien() : mal(new Error(`${orden} terminó con ${codigo}`))));
+  });
+}
+
+// Las fotos de móvil llevan dentro dónde y cuándo se hicieron, y aquí salen menores: se quita todo salvo el perfil
+// de color, y se gira la foto como diga el metadato que se pierde. Si no se puede limpiar, no se publica.
+async function sinMetadatos(b, ext, nombre) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'foto-'));
+  try {
+    const [entrada, salida] = [path.join(dir, `entrada.${ext}`), path.join(dir, `salida.${ext}`)];
+    await writeFile(entrada, b);
+    await vips('vips', ['autorot', entrada, `${salida}[keep=icc${ext === 'png' ? '' : ',Q=90'}]`]);
+    return await readFile(salida);
+  } catch (e) {
+    console.error('No se ha podido limpiar una foto:', e.message);
+    if (e.code === 'ENOENT') fallo(503, 'Ahora mismo no se pueden subir fotos'); // falta libvips
+    fallo(415, `${nombre}: no se ha podido procesar; prueba a guardarla como JPEG`);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 async function guardarImagenes(pubId, archivos, alts = []) {
   if (archivos.length > MAX_IMAGENES) fallo(400, `Máximo ${MAX_IMAGENES} imágenes`);
   // Primero se validan todas; si una no vale no se guarda ninguna.
@@ -96,7 +122,7 @@ async function guardarImagenes(pubId, archivos, alts = []) {
     if (b.length > MAX_IMAGEN) fallo(413, `${f.name}: supera ${MAX_IMAGEN / 1048576} MB`);
     const tipo = tipoImagen(b);
     if (!tipo) fallo(415, `${f.name}: solo JPEG, PNG, WebP o AVIF`);
-    listas.push({ b, tipo });
+    listas.push({ b: await sinMetadatos(b, tipo[1], f.name), tipo });
   }
   let { o } = bd.prepare('SELECT coalesce(max(orden), -1) o FROM imagenes WHERE publicacion_id = ?').get(pubId);
   const ins = bd.prepare('INSERT INTO imagenes (publicacion_id, archivo, tipo_mime, bytes, texto_alt, orden) VALUES (?, ?, ?, ?, ?, ?)');
@@ -115,7 +141,30 @@ async function guardarImagenes(pubId, archivos, alts = []) {
 }
 
 const borrarArchivos = (nombres) =>
-  Promise.all(nombres.map((n) => unlink(path.join(IMAGENES, n)).catch(() => {})));
+  Promise.all(nombres.flatMap((n) => [path.join(IMAGENES, n), ...ANCHOS.map((a) => rutaMiniatura(n, a))]
+    .map((f) => unlink(f).catch(() => {}))));
+
+// Versiones reducidas en WebP: se crean con vipsthumbnail la primera vez que se piden y se guardan.
+const MINIATURAS = path.join(DATOS, 'miniaturas');
+const ANCHOS = [640, 1280];
+const rutaMiniatura = (archivo, ancho) => path.join(MINIATURAS, `${archivo}-${ancho}.webp`);
+
+// De una en una: la primera visita a la galería puede pedir cien a la vez.
+let colaMiniaturas = Promise.resolve();
+function miniatura(archivo, ancho) {
+  const destino = rutaMiniatura(archivo, ancho);
+  const tarea = colaMiniaturas.then(async () => {
+    if (await stat(destino).catch(() => null)) return destino;
+    await mkdir(MINIATURAS, { recursive: true });
+    const parcial = `${destino}.parcial.webp`;
+    // «640x>»: solo reduce, nunca amplía. En sRGB, porque keep=none quita también el perfil de color.
+    await vips('vipsthumbnail', [path.join(IMAGENES, archivo), '-s', `${ancho}x>`, '--output-profile', 'srgb', '-o', `${parcial}[Q=75,keep=none]`]);
+    await rename(parcial, destino);
+    return destino;
+  });
+  colaMiniaturas = tarea.catch(() => {});
+  return tarea;
+}
 
 // ---------- Sesión ----------
 
@@ -131,12 +180,24 @@ function usuarioDeSesion(req) {
 const cookieSesion = (valor, maxAge) =>
   `sesion=${valor}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${COOKIE_SEGURA ? '; Secure' : ''}`;
 
-// Freno simple a la fuerza bruta: 10 intentos fallidos por IP cada 15 min.
+// Detrás del túnel todo llega desde 127.0.0.1: la IP real la da Cloudflare.
+// Fiable porque el servidor solo escucha en 127.0.0.1 (no se puede llegar sin pasar por el túnel).
+// En IPv6 cuenta la red (/64): cada casa tiene millones de direcciones y bastaría con ir cambiando.
+function ipDe(req) {
+  const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [izq, der] = ip.split('::').map((x) => x.split(':').filter(Boolean));
+  const grupos = der ? [...izq, ...Array(Math.max(0, 8 - izq.length - der.length)).fill('0'), ...der] : izq;
+  return grupos.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
+}
+
+// Freno a la fuerza bruta, cada 15 min: 10 intentos fallidos por IP y 30 por cuenta (desde cualquier IP).
+// El de la cuenta es más alto para que cueste bloquear a otra persona a propósito.
 const intentos = new Map();
-function frenarLogin(ip) {
+function frenarLogin(quien, maximo) {
   const ahora = Date.now();
-  const e = intentos.get(ip);
-  if (e && ahora - e.desde < 15 * 60_000 && e.n >= 10) fallo(429, 'Demasiados intentos, prueba más tarde');
+  const e = intentos.get(quien);
+  if (e && ahora - e.desde < 15 * 60_000 && e.n >= maximo) fallo(429, 'Demasiados intentos, prueba más tarde');
 }
 function anotarFallo(ip) {
   const ahora = Date.now();
@@ -156,7 +217,8 @@ function conImagenes(pub) {
   pub.imagenes = bd
     .prepare('SELECT id, archivo, texto_alt, orden FROM imagenes WHERE publicacion_id = ? ORDER BY orden')
     .all(pub.id)
-    .map((i) => ({ id: i.id, url: `/imagenes/${i.archivo}`, alt: i.texto_alt }));
+    // mini: cuadrículas y tarjetas; media: fondo de la portada; url: la foto completa (visor).
+    .map((i) => ({ id: i.id, url: `/imagenes/${i.archivo}`, mini: `/imagenes/${i.archivo}?ancho=640`, media: `/imagenes/${i.archivo}?ancho=1280`, alt: i.texto_alt }));
   return pub;
 }
 
@@ -188,15 +250,17 @@ const exigirSesion = (u) => u ?? fallo(401, 'Inicia sesión');
 const exigirAdmin = (u) => (exigirSesion(u).rol === 'admin' ? u : fallo(403, 'Solo administradores'));
 
 ruta('POST', '/api/login', async (req, res) => {
-  // Detrás del túnel todo llega desde 127.0.0.1: la IP real la da Cloudflare.
-  // Fiable porque el servidor solo escucha en 127.0.0.1 (no se puede llegar sin pasar por el túnel).
-  const ip = req.headers['cf-connecting-ip'] || req.socket.remoteAddress;
-  frenarLogin(ip);
   const { email, clave } = await leerJSON(req);
+  // Después de leer el cuerpo: así comprobar y anotar van seguidos y no se cuelan intentos simultáneos.
+  const cuenta = `cuenta:${String(email ?? '').trim().toLowerCase().slice(0, 200)}`;
+  const ip = ipDe(req);
+  frenarLogin(ip, 10);
+  frenarLogin(cuenta, 30);
   const fila = bd.prepare('SELECT id, hash_clave, activo FROM usuarios WHERE email = ?').get(String(email ?? '').trim());
   const ok = comprobarClave(String(clave ?? ''), fila?.hash_clave ?? HASH_FALSO) && fila?.activo;
-  if (!ok) { anotarFallo(ip); fallo(401, 'Email o contraseña incorrectos'); }
+  if (!ok) { anotarFallo(ip); anotarFallo(cuenta); fallo(401, 'Email o contraseña incorrectos'); }
   intentos.delete(ip);
+  intentos.delete(cuenta);
   const token = randomBytes(32).toString('base64url');
   bd.prepare('INSERT INTO sesiones (hash_token, usuario_id, expira_en) VALUES (?, ?, ?)')
     .run(sha256(token), fila.id, new Date(Date.now() + DURACION_SESION_MS).toISOString());
@@ -240,7 +304,7 @@ function frenarOlvido(ip) {
 
 // JSON: email. Responde siempre lo mismo, exista o no la cuenta (para no revelar quién tiene cuenta).
 ruta('POST', '/api/clave/olvidada', async (req, res) => {
-  frenarOlvido(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  frenarOlvido(ipDe(req));
   const { email } = await leerJSON(req);
   const fila = bd.prepare('SELECT id, nombre, email FROM usuarios WHERE email = ? AND activo = 1').get(String(email ?? '').trim());
   if (fila) {
@@ -382,13 +446,39 @@ ruta('GET', '/imagenes/:archivo', async (req, res, u, url, { archivo }) => {
     'SELECT i.archivo, i.tipo_mime, i.bytes, p.visibilidad FROM imagenes i JOIN publicaciones p ON p.id = i.publicacion_id WHERE i.archivo = ?',
   ).get(archivo);
   if (!img || !puedeVer(u, img)) fallo(404, 'No existe');
-  res.writeHead(200, {
-    'content-type': img.tipo_mime,
-    'content-length': img.bytes,
-    'cache-control': img.visibilidad === 'publica' ? 'public, max-age=31536000, immutable' : 'private, max-age=86400',
-    'x-content-type-options': 'nosniff',
-  });
-  createReadStream(path.join(IMAGENES, img.archivo)).pipe(res);
+  let [abs, tipo, bytes] = [path.join(IMAGENES, img.archivo), img.tipo_mime, img.bytes];
+  let cache = img.visibilidad === 'publica' ? 'public, max-age=31536000, immutable' : 'private, max-age=86400';
+  const ancho = Number(url.searchParams.get('ancho'));
+  if (ANCHOS.includes(ancho)) {
+    try {
+      abs = await miniatura(img.archivo, ancho);
+      [tipo, bytes] = ['image/webp', (await stat(abs)).size];
+    } catch (e) {
+      // Sin miniatura se manda la foto completa, sin guardarla en caché para volver a intentarlo.
+      console.error(`Miniatura de ${img.archivo}:`, e.message);
+      cache = 'no-store';
+    }
+  }
+  res.writeHead(200, { 'content-type': tipo, 'content-length': bytes, 'cache-control': cache, 'x-content-type-options': 'nosniff' });
+  createReadStream(abs).pipe(res);
+});
+
+// ----- Visitas (solo admin) -----
+// Solo cuántas veces se abre cada página al día: ni IP, ni cookies, ni quién.
+
+const ROBOT = /bot|crawl|spider|slurp|preview|lighthouse|headless|curl|wget|python|monitor/i;
+const sumarVisita = bd.prepare(`INSERT INTO visitas (dia, pagina, n) VALUES (date('now', 'localtime'), ?, 1)
+  ON CONFLICT (dia, pagina) DO UPDATE SET n = n + 1`);
+function contarVisita(req, pagina) {
+  if (req.method !== 'GET' || ROBOT.test(req.headers['user-agent'] ?? 'bot')) return;
+  try { sumarVisita.run(pagina); } catch (e) { console.error('Visitas:', e.message); } // nunca impide ver la página
+}
+
+// Visitas de cada página en los últimos 30 días.
+ruta('GET', '/api/visitas', (req, res, u) => {
+  exigirAdmin(u);
+  json(res, 200, bd.prepare(`SELECT pagina, sum(n) AS n FROM visitas WHERE dia > date('now', 'localtime', '-30 days')
+    GROUP BY pagina ORDER BY n DESC`).all());
 });
 
 // ----- Gestión de usuarios (solo admin) -----
@@ -453,6 +543,9 @@ ruta('DELETE', '/api/usuarios/:id', (req, res, u, url, { id }) => {
 // sección; sin cuenta, solo la que ha creado, con el token que recibe al crearla (cabecera x-token-ficha).
 
 const MAX_FICHA = 2_000_000;
+// Sin cuenta: tope de tamaño y de documentos en total, para que nadie llene el disco (500 MB como mucho).
+const MAX_FICHA_SIN_CUENTA = 500_000;
+const MAX_FICHAS_SIN_CUENTA = 1000;
 // Secciones de la herramienta → secciones del grupo (Unidad no existe en el grupo).
 const SECCION_FICHA = { Colonia: 'castores', Castores: 'castores', Manada: 'manada', Tropa: 'tropa', Clan: 'clan' };
 const SELECT_FICHA = `
@@ -460,8 +553,19 @@ const SELECT_FICHA = `
          coalesce(a.nombre, nullif(f.autor_nombre, ''), 'Sin cuenta') AS autor, e.nombre AS editado_por
   FROM fichas f LEFT JOIN usuarios a ON a.id = f.autor_id LEFT JOIN usuarios e ON e.id = f.editado_por`;
 const tituloFicha = (t) => String(t ?? '').trim().slice(0, 200);
+// Crear fichas es público y las abren los monitores y los admin: solo se guarda la forma que escribe
+// Pages/Fichas/app.js (textos, y listas donde tocan), para que nadie cuele otra cosa.
+const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const esSimple = (x) => x === null || typeof x !== 'object';
+const listaDe = (l, vale) => l === undefined || (Array.isArray(l) && l.every(vale));
+const elegidoValido = (x) => esObjeto(x) && Object.values(x).every(esSimple);
+const kotickValido = (x) => esObjeto(x) && Number.isInteger(x.n)
+  && Object.values(x).every((v) => esSimple(v) || (esObjeto(v) && Object.values(v).every(esSimple)));
+const fichaValida = (f) => esObjeto(f) && Object.entries(f).every(([k, v]) =>
+  (k === 'pe' ? listaDe(v, elegidoValido) : k === 'kotick' ? listaDe(v, kotickValido) : esSimple(v)));
 function datosFicha(d) {
-  if (d === null || typeof d !== 'object' || Array.isArray(d)) fallo(400, 'Datos de la ficha no válidos');
+  if (!esObjeto(d) || !Object.entries(d).every(([k, v]) => (k === 'fichas' ? listaDe(v, fichaValida) : esSimple(v))))
+    fallo(400, 'Datos de la ficha no válidos');
   return JSON.stringify(d);
 }
 // Secciones del grupo que aparecen en las fichas del documento, como ",manada,tropa,".
@@ -508,8 +612,8 @@ ruta('GET', '/api/fichas/:id', (req, res, u, url, { id }) => {
 // ---------- Ficha en PDF ----------
 // La página genera el Word y aquí se convierte con LibreOffice: el PDF sale igual que exportar ese Word.
 // Cualquiera puede usarlo (crear fichas es público), así que: solo .docx, máx. 10 MB, de una en una,
-// 20 por hora por IP sin sesión, y en Linux LibreOffice corre sin red (espacio de nombres propio)
-// para que un documento malicioso no pueda pedir nada a internet ni a la red de casa.
+// 20 por hora por IP sin sesión, y en Linux LibreOffice corre encerrado con bubblewrap: sin red, sin las variables
+// del servidor (clave del correo) y viendo solo el sistema, su perfil y el documento. La memoria la limita systemd.
 const SOFFICE = process.env.SOFFICE ?? 'soffice';
 const PERFIL_LIBREOFFICE = path.join(DATOS, 'libreoffice'); // perfil reutilizado: arranca más rápido
 const pdfsPorIp = new Map();
@@ -532,13 +636,18 @@ async function soffice(docx) {
   try {
     const entrada = path.join(dir, 'ficha.docx');
     await writeFile(entrada, docx);
+    await mkdir(PERFIL_LIBREOFFICE, { recursive: true });
     const args = ['--headless', '--norestore', '--nolockcheck', '--nologo', '--nodefault',
       `-env:UserInstallation=${pathToFileURL(PERFIL_LIBREOFFICE).href}`, '--convert-to', 'pdf', '--outdir', dir, entrada];
     const [orden, ...resto] = process.platform === 'linux'
-      ? ['unshare', '--user', '--map-root-user', '--net', SOFFICE, ...args]
+      ? ['bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--ro-bind', '/usr', '/usr',
+        '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib', '/lib64',
+        '--ro-bind', '/etc/fonts', '/etc/fonts', '--ro-bind-try', '/etc/libreoffice', '/etc/libreoffice',
+        '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp',
+        '--bind', PERFIL_LIBREOFFICE, PERFIL_LIBREOFFICE, '--bind', dir, dir, SOFFICE, ...args]
       : [SOFFICE, ...args];
     await new Promise((bien, mal) => {
-      const p = spawn(orden, resto, { stdio: ['ignore', 'ignore', 'pipe'], timeout: 90_000, env: { ...process.env, HOME: dir } });
+      const p = spawn(orden, resto, { stdio: ['ignore', 'ignore', 'pipe'], timeout: 90_000, killSignal: 'SIGKILL', env: { PATH: process.env.PATH, LANG: 'C.UTF-8', HOME: dir } });
       let errores = '';
       p.stderr.on('data', (d) => { errores += d; });
       p.on('error', (e) => mal(e.code === 'ENOENT' ? new ErrorHttp(503, 'La descarga en PDF no está disponible ahora mismo; descarga el Word') : e));
@@ -551,7 +660,7 @@ async function soffice(docx) {
 }
 
 ruta('POST', '/api/fichas/pdf', async (req, res, u) => {
-  if (!u) frenarPdf(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  if (!u) frenarPdf(ipDe(req));
   const docx = await leerCuerpo(req, 10_000_000);
   if (docx.length < 4 || docx.readUInt32LE(0) !== 0x04034b50) fallo(400, 'No es un documento Word');
   let pdf;
@@ -568,8 +677,10 @@ ruta('POST', '/api/fichas/pdf', async (req, res, u) => {
 
 // JSON: titulo, datos, autor (nombre, solo sin cuenta; también vale datos.autor). Sin cuenta devuelve también el token para seguir editando.
 ruta('POST', '/api/fichas', async (req, res, u) => {
-  if (!u) frenarCreacion(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
-  const c = await leerJSON(req, MAX_FICHA);
+  if (!u) frenarCreacion(ipDe(req));
+  const c = await leerJSON(req, u ? MAX_FICHA : MAX_FICHA_SIN_CUENTA);
+  if (!u && bd.prepare('SELECT count(*) AS n FROM fichas WHERE hash_token IS NOT NULL').get().n >= MAX_FICHAS_SIN_CUENTA)
+    fallo(503, 'Ahora mismo no se pueden crear más documentos sin cuenta. Avísanos con «¿Algo no funciona?»');
   const datos = c.datos ?? {};
   const token = u ? null : randomBytes(32).toString('base64url');
   const { lastInsertRowid } = bd
@@ -583,7 +694,7 @@ ruta('POST', '/api/fichas', async (req, res, u) => {
 // Si alguien lo ha guardado entre medias, 409 para no pisar su trabajo.
 ruta('PUT', '/api/fichas/:id', async (req, res, u, url, { id }) => {
   const f = fichaAccesible(req, u, id);
-  const c = await leerJSON(req, MAX_FICHA);
+  const c = await leerJSON(req, u ? MAX_FICHA : MAX_FICHA_SIN_CUENTA);
   if (c.base && c.base !== f.editado_en && !c.forzar) {
     return json(res, 409, { error: `${f.editado_por ?? 'Otra persona'} ha guardado cambios mientras editabas`, ficha: publica(f) });
   }
@@ -628,7 +739,7 @@ ruta('POST', '/api/contacto', async (req, res) => {
   if (c.web) return json(res, 200, { ok: true }); // bot: se ignora sin decírselo
   let contacto;
   try { contacto = validarContacto(c); } catch (e) { fallo(400, e.message); }
-  frenarContacto(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  frenarContacto(ipDe(req));
   try {
     await enviarCorreo({ para: CONTACTO_PARA, ...correoContacto(contacto, ORIGEN ?? `http://${req.headers.host}`) });
   } catch (e) {
@@ -657,7 +768,7 @@ ruta('POST', '/api/reportes', async (req, res, u) => {
   const descripcion = String(c.descripcion ?? '').trim();
   if (!descripcion) fallo(400, 'Cuéntanos qué ha fallado');
   if (descripcion.length > 4000) fallo(400, 'El texto es demasiado largo (máx. 4000 caracteres)');
-  if (!u) frenarReportes(req.headers['cf-connecting-ip'] || req.socket.remoteAddress); // con sesión, sin límite
+  if (!u) frenarReportes(ipDe(req)); // con sesión, sin límite
   const contexto = c.contexto && typeof c.contexto === 'object' && !Array.isArray(c.contexto) ? c.contexto : {};
   contexto.navegadorServidor = String(req.headers['user-agent'] ?? '').slice(0, 300);
   let ctx = JSON.stringify(contexto);
@@ -684,6 +795,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
   '.ico': 'image/x-icon', '.webp': 'image/webp', '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
 const OCULTO = /(^|\/)(\.|API\/|datos\/|PHP\/)/;
@@ -692,6 +804,14 @@ const OCULTO = /(^|\/)(\.|API\/|datos\/|PHP\/)/;
 const VERSION = Date.now().toString(36);
 // href/src de archivos .css o .js propios (sin «:», o sea sin http…, y sin «?» ni «#» ya puestos).
 const ENLACE_LOCAL = /((?:href|src)=")([^"?#:]+\.(?:css|js))"/g;
+
+const leerPagina = async (abs) => Buffer.from((await readFile(abs, 'utf8')).replace(ENLACE_LOCAL, `$1$2?v=${VERSION}"`));
+
+async function servir404(req, res) {
+  const cuerpo = await leerPagina(path.join(WEB, 'Pages/404.html'));
+  res.writeHead(404, { 'content-type': MIME['.html'], 'content-length': cuerpo.length, 'cache-control': 'no-store' });
+  res.end(req.method === 'HEAD' ? undefined : cuerpo);
+}
 
 async function servirEstatico(req, res, url) {
   let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
@@ -704,6 +824,7 @@ async function servirEstatico(req, res, url) {
   // «no-cache»: el navegador (y Cloudflare) pueden guardarlo, pero preguntan antes de usarlo; si no ha cambiado
   // se responde 304 sin cuerpo. Así, tras desplegar, nadie se queda con JS o CSS viejos.
   const html = tipo.startsWith('text/html');
+  if (html) contarVisita(req, path.relative(WEB, abs));
   const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}${html ? '-' + VERSION : ''}"`;
   const cabeceras = { 'content-type': tipo, 'cache-control': 'no-cache', etag, 'last-modified': st.mtime.toUTCString() };
   if (req.headers['if-none-match'] === etag) { res.writeHead(304, cabeceras); return res.end(); }
@@ -711,7 +832,7 @@ async function servirEstatico(req, res, url) {
     // Cloudflare guarda CSS y JS en su caché varias horas aunque digamos «no-cache». Por eso cada página
     // enlaza sus CSS y JS con «?v=<versión>»: tras desplegar (y reiniciar) cambia la versión, la dirección
     // es nueva y nadie recibe estilos o scripts viejos.
-    const cuerpo = Buffer.from((await readFile(abs, 'utf8')).replace(ENLACE_LOCAL, `$1$2?v=${VERSION}"`));
+    const cuerpo = await leerPagina(abs);
     res.writeHead(200, { ...cabeceras, 'content-length': cuerpo.length });
     return res.end(req.method === 'HEAD' ? undefined : cuerpo);
   }
@@ -722,12 +843,22 @@ async function servirEstatico(req, res, url) {
 
 // ---------- Servidor ----------
 
+// Solo se ejecutan scripts de esta web: aunque alguien lograra colar HTML en una página, no correría.
+// Los estilos en línea sí hacen falta (Pages/Fichas/app.js y los iconos).
+const PROTECCION = {
+  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    + "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+};
+
 const LIBRES_SIN_CAMBIAR = new Set(['GET /api/yo', 'POST /api/yo/clave', 'POST /api/logout']);
 
 if (!correoConfigurado()) console.log('Correo sin configurar (SMTP_USUARIO/SMTP_CLAVE): los correos se escriben en el registro.');
 
 http.createServer(async (req, res) => {
   try {
+    for (const [k, v] of Object.entries(PROTECCION)) res.setHeader(k, v);
     const url = new URL(req.url, 'http://localhost');
     if (ORIGEN?.startsWith('https:')) {
       // Siempre por https: los navegadores lo recuerdan (HSTS) y no vuelven a probar http.
@@ -755,7 +886,15 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/api/')) fallo(404, 'No existe');
     if (req.method !== 'GET' && req.method !== 'HEAD') fallo(405, 'Método no permitido');
-    await servirEstatico(req, res, url);
+    try {
+      await servirEstatico(req, res, url);
+    } catch (e) {
+      // decodeURIComponent lanza URIError con direcciones mal escritas (/%).
+      if (e.estado !== 404 && !(e instanceof URIError)) throw e;
+      // Página propia para quien navega; a lo demás (imágenes, scripts…) le basta el código.
+      if (!req.headers.accept?.includes('text/html')) fallo(404, 'No existe');
+      await servir404(req, res);
+    }
   } catch (e) {
     if (!(e instanceof ErrorHttp)) console.error(e);
     if (!res.headersSent) json(res, e.estado ?? 500, { error: e instanceof ErrorHttp ? e.message : 'Error interno' });
@@ -763,5 +902,8 @@ http.createServer(async (req, res) => {
   }
 }).listen(PUERTO, '127.0.0.1', () => console.log(`Web-Scouts en http://127.0.0.1:${PUERTO}`));
 
-// Limpieza de sesiones caducadas cada hora.
-setInterval(() => bd.prepare('DELETE FROM sesiones WHERE expira_en < ?').run(new Date().toISOString()), 3600_000).unref();
+// Limpieza de sesiones caducadas e intentos de acceso antiguos cada hora.
+setInterval(() => {
+  bd.prepare('DELETE FROM sesiones WHERE expira_en < ?').run(new Date().toISOString());
+  for (const [quien, e] of intentos) if (Date.now() - e.desde > 15 * 60_000) intentos.delete(quien);
+}, 3600_000).unref();

@@ -1,7 +1,7 @@
 // Carrusel de fondo de la portada: fotos de las últimas publicaciones de actividades.
 // Si aún no hay publicaciones con fotos (o la web se abre sin servidor), usa las fotos fijas.
 (() => {
-  const FOTOS_FIJAS = ['img/imagen1.jpg', 'img/imagen2.jpg', 'img/imagen3.jpg'];
+  const FOTOS_FIJAS = ['img/imagen1.webp', 'img/imagen2.webp', 'img/imagen3.webp'];
   const MAX_FOTOS = 10;           // fotos en el carrusel
   const MAX_POR_PUBLICACION = 3;  // para que se mezclen actividades distintas
   const INTERVALO = 5000;         // cambia cada 5 segundos
@@ -20,7 +20,7 @@
       if (!r.ok) return [];
       const publicaciones = await r.json();
       return publicaciones
-        .flatMap((p) => p.imagenes.slice(0, MAX_POR_PUBLICACION).map((img) => img.url))
+        .flatMap((p) => p.imagenes.slice(0, MAX_POR_PUBLICACION).map((img) => img.media))
         .slice(0, MAX_FOTOS);
     } catch {
       return [];

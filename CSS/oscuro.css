@@ -34,6 +34,8 @@
 :root[data-tema="oscuro"] .cta-button:hover { background-color: var(--o-texto); color: var(--o-cabecera); }
 :root[data-tema="oscuro"] .footer { background-color: var(--o-pie); color: var(--o-suave); border-top: 1px solid var(--o-borde); }
 :root[data-tema="oscuro"] a { color: var(--o-verde); }
+:root[data-tema="oscuro"] .footer a { color: inherit; }
+:root[data-tema="oscuro"] .legal h2 { color: var(--o-verde); }
 :root[data-tema="oscuro"] .nav a { color: #fff; }
 :root[data-tema="oscuro"] .nav a:hover,
 :root[data-tema="oscuro"] .nav a.active { color: #FFD700; }

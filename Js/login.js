@@ -14,10 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
         json: { email: form.email.value, clave: form.clave.value },
       });
       // Vuelve a la página de la que venía (solo rutas de esta web) o al inicio.
-      const volver = new URLSearchParams(location.search).get('volver');
-      const destino = volver && volver.startsWith('/') && !volver.startsWith('//') ? volver : '../index.html';
+      const destino = rutaPropia(new URLSearchParams(location.search).get('volver')) ?? new URL('../index.html', location.href).href;
       // Primera vez con la contraseña que le pasamos: antes, a cambiarla.
-      if (yo.cambiarClave) location.href = `CambiarClave.html?volver=${encodeURIComponent(destino.startsWith('/') ? destino : '/index.html')}`;
+      if (yo.cambiarClave) location.href = `CambiarClave.html?volver=${encodeURIComponent(destino)}`;
       else location.href = destino;
     } catch (err) {
       avisar(aviso, err.estado ? err.message : 'No se puede conectar con el servidor.');

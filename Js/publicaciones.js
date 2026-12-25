@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const miniaturas = (imagenes, desde) =>
     el('div', { class: 'mas-fotos' }, imagenes.slice(desde).map((img, i) =>
       el('button', { 'aria-label': nombreFoto(img, desde + i), onclick: () => abrirVisor(imagenes, desde + i) },
-        el('img', { src: img.url, alt: img.alt, loading: 'lazy' }))));
+        el('img', { src: img.mini, alt: img.alt, loading: 'lazy' }))));
 
   // Tarjeta de publicación: portada grande a la izquierda, texto y resto de fotos a la derecha.
   function tarjeta(p) {
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return el('section', { class: 'publicacion', id: `pub-${p.id}` },
       portada
         ? el('button', { class: 'publicacion-portada', 'aria-label': `Ver las fotos de «${p.titulo}»`, onclick: () => abrirVisor(p.imagenes, 0) },
-            el('img', { src: portada.url, alt: portada.alt, class: 'publicacion-img', loading: 'lazy' }))
+            el('img', { src: portada.mini, alt: portada.alt, class: 'publicacion-img', loading: 'lazy' }))
         : null,
       el('div', { class: 'contenido' },
         el('h2', {}, p.titulo),
@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
       p.imagenes.length
         ? el('div', { class: `bloque-fotos${p.imagenes.length === 1 ? ' una' : ''}` }, p.imagenes.map((img, i) =>
             el('button', { 'aria-label': nombreFoto(img, i), onclick: () => abrirVisor(p.imagenes, i) },
-              el('img', { src: img.url, alt: img.alt, loading: 'lazy' }))))
+              el('img', { src: p.imagenes.length === 1 ? img.media : img.mini, alt: img.alt, loading: 'lazy' }))))
         : null,
     );
   }

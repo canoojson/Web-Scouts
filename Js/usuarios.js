@@ -11,6 +11,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   if (yo.rol !== 'admin') return avisar($('aviso-general'), 'Solo los administradores pueden gestionar usuarios.');
 
+  // ================= Visitas =================
+  api('/api/visitas').then((visitas) => {
+    $('visitas').replaceChildren(...visitas.map((v) => el('tr', {}, el('td', {}, v.pagina), el('td', {}, String(v.n)))));
+    $('bloque-visitas').hidden = false;
+  }).catch((e) => avisar($('aviso-general'), `No se han podido cargar las visitas: ${e.message}`));
+
   // ================= Usuarios (solo admin) =================
   $('bloque-usuarios').hidden = false;
   const secciones = await api('/api/usuarios/secciones');

@@ -38,6 +38,14 @@ function formatoFecha(iso) {
   return new Date(a, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+/** Dirección completa a la que volver (?volver=…) si es de esta web; si no, null. Decide el navegador, no el texto: «/\otra.com» es otra web. */
+function rutaPropia(volver) {
+  try {
+    const url = new URL(volver ?? '', location.origin);
+    return volver && url.origin === location.origin ? url.href : null;
+  } catch { return null; }
+}
+
 /** Muestra un mensaje en una caja .aviso (tipo: 'error' | 'ok'). */
 function avisar(caja, texto, tipo = 'error') {
   caja.textContent = texto;

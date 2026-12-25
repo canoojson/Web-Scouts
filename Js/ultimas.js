@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const LIMITE = 12;
   const INTERVALO = 6000; // avance automático (se para al pasar el ratón, al enfocar o al tocar)
   // Imagen de las publicaciones sin fotos: el logo de su sección.
-  const LOGOS = { castores: 'img/castores.png', manada: 'img/manada.png', tropa: 'img/tropa.png', clan: 'img/clan.png', grupo: 'img/logoImpeesa.png', actividades: 'img/logoImpeesa.png' };
+  const LOGOS = { castores: 'img/castores.webp', manada: 'img/manada.webp', tropa: 'img/tropa.webp', clan: 'img/clan.webp', grupo: 'img/logoImpeesa.webp', actividades: 'img/logoImpeesa.webp' };
 
   let publicaciones, secciones, usuario;
   try {
@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return el('li', { class: 'ultimas-item' },
       el('a', { class: 'ultimas-tarjeta', href: paginaDeSeccion(p.seccion) ? `${paginaDeSeccion(p.seccion)}#pub-${p.id}` : '#' },
         portada
-          ? el('img', { class: 'ultimas-foto', src: portada.url, alt: portada.alt || '', loading: 'lazy' })
+          ? el('img', { class: 'ultimas-foto', src: portada.mini, alt: portada.alt || '', loading: 'lazy' })
           : el('img', { class: 'ultimas-foto ultimas-sin-foto', src: new URL(LOGOS[p.seccion] ?? LOGOS.grupo, RAIZ_WEB).href, alt: '', loading: 'lazy' }),
         el('div', { class: 'ultimas-cuerpo' },
           el('p', { class: 'ultimas-meta' },
