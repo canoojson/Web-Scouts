@@ -2,8 +2,8 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const form = document.getElementById('form-clave');
   const aviso = document.getElementById('aviso');
-  const volver = new URLSearchParams(location.search).get('volver');
-  const destino = volver && volver.startsWith('/') && !volver.startsWith('//') && !volver.includes('CambiarClave') ? volver : '../index.html';
+  const volver = rutaPropia(new URLSearchParams(location.search).get('volver'));
+  const destino = volver && !volver.includes('CambiarClave') ? volver : '../index.html';
 
   const yo = await usuarioActual;
   if (yo === undefined) return avisar(aviso, 'No se puede conectar con el servidor.');

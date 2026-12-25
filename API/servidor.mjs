@@ -514,8 +514,19 @@ const SELECT_FICHA = `
          coalesce(a.nombre, nullif(f.autor_nombre, ''), 'Sin cuenta') AS autor, e.nombre AS editado_por
   FROM fichas f LEFT JOIN usuarios a ON a.id = f.autor_id LEFT JOIN usuarios e ON e.id = f.editado_por`;
 const tituloFicha = (t) => String(t ?? '').trim().slice(0, 200);
+// Crear fichas es público y las abren los monitores y los admin: solo se guarda la forma que escribe
+// Pages/Fichas/app.js (textos, y listas donde tocan), para que nadie cuele otra cosa.
+const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const esSimple = (x) => x === null || typeof x !== 'object';
+const listaDe = (l, vale) => l === undefined || (Array.isArray(l) && l.every(vale));
+const elegidoValido = (x) => esObjeto(x) && Object.values(x).every(esSimple);
+const kotickValido = (x) => esObjeto(x) && Number.isInteger(x.n)
+  && Object.values(x).every((v) => esSimple(v) || (esObjeto(v) && Object.values(v).every(esSimple)));
+const fichaValida = (f) => esObjeto(f) && Object.entries(f).every(([k, v]) =>
+  (k === 'pe' ? listaDe(v, elegidoValido) : k === 'kotick' ? listaDe(v, kotickValido) : esSimple(v)));
 function datosFicha(d) {
-  if (d === null || typeof d !== 'object' || Array.isArray(d)) fallo(400, 'Datos de la ficha no válidos');
+  if (!esObjeto(d) || !Object.entries(d).every(([k, v]) => (k === 'fichas' ? listaDe(v, fichaValida) : esSimple(v))))
+    fallo(400, 'Datos de la ficha no válidos');
   return JSON.stringify(d);
 }
 // Secciones del grupo que aparecen en las fichas del documento, como ",manada,tropa,".
@@ -562,8 +573,8 @@ ruta('GET', '/api/fichas/:id', (req, res, u, url, { id }) => {
 // ---------- Ficha en PDF ----------
 // La página genera el Word y aquí se convierte con LibreOffice: el PDF sale igual que exportar ese Word.
 // Cualquiera puede usarlo (crear fichas es público), así que: solo .docx, máx. 10 MB, de una en una,
-// 20 por hora por IP sin sesión, y en Linux LibreOffice corre sin red (espacio de nombres propio)
-// para que un documento malicioso no pueda pedir nada a internet ni a la red de casa.
+// 20 por hora por IP sin sesión, y en Linux LibreOffice corre encerrado con bubblewrap: sin red, sin las variables
+// del servidor (clave del correo) y viendo solo el sistema, su perfil y el documento. La memoria la limita systemd.
 const SOFFICE = process.env.SOFFICE ?? 'soffice';
 const PERFIL_LIBREOFFICE = path.join(DATOS, 'libreoffice'); // perfil reutilizado: arranca más rápido
 const pdfsPorIp = new Map();
@@ -586,13 +597,18 @@ async function soffice(docx) {
   try {
     const entrada = path.join(dir, 'ficha.docx');
     await writeFile(entrada, docx);
+    await mkdir(PERFIL_LIBREOFFICE, { recursive: true });
     const args = ['--headless', '--norestore', '--nolockcheck', '--nologo', '--nodefault',
       `-env:UserInstallation=${pathToFileURL(PERFIL_LIBREOFFICE).href}`, '--convert-to', 'pdf', '--outdir', dir, entrada];
     const [orden, ...resto] = process.platform === 'linux'
-      ? ['unshare', '--user', '--map-root-user', '--net', SOFFICE, ...args]
+      ? ['bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--ro-bind', '/usr', '/usr',
+        '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib', '/lib64',
+        '--ro-bind', '/etc/fonts', '/etc/fonts', '--ro-bind-try', '/etc/libreoffice', '/etc/libreoffice',
+        '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp',
+        '--bind', PERFIL_LIBREOFFICE, PERFIL_LIBREOFFICE, '--bind', dir, dir, SOFFICE, ...args]
       : [SOFFICE, ...args];
     await new Promise((bien, mal) => {
-      const p = spawn(orden, resto, { stdio: ['ignore', 'ignore', 'pipe'], timeout: 90_000, env: { ...process.env, HOME: dir } });
+      const p = spawn(orden, resto, { stdio: ['ignore', 'ignore', 'pipe'], timeout: 90_000, killSignal: 'SIGKILL', env: { PATH: process.env.PATH, LANG: 'C.UTF-8', HOME: dir } });
       let errores = '';
       p.stderr.on('data', (d) => { errores += d; });
       p.on('error', (e) => mal(e.code === 'ENOENT' ? new ErrorHttp(503, 'La descarga en PDF no está disponible ahora mismo; descarga el Word') : e));
@@ -786,12 +802,22 @@ async function servirEstatico(req, res, url) {
 
 // ---------- Servidor ----------
 
+// Solo se ejecutan scripts de esta web: aunque alguien lograra colar HTML en una página, no correría.
+// Los estilos en línea sí hacen falta (Pages/Fichas/app.js y los iconos).
+const PROTECCION = {
+  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    + "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+};
+
 const LIBRES_SIN_CAMBIAR = new Set(['GET /api/yo', 'POST /api/yo/clave', 'POST /api/logout']);
 
 if (!correoConfigurado()) console.log('Correo sin configurar (SMTP_USUARIO/SMTP_CLAVE): los correos se escriben en el registro.');
 
 http.createServer(async (req, res) => {
   try {
+    for (const [k, v] of Object.entries(PROTECCION)) res.setHeader(k, v);
     const url = new URL(req.url, 'http://localhost');
     if (ORIGEN?.startsWith('https:')) {
       // Siempre por https: los navegadores lo recuerdan (HSTS) y no vuelven a probar http.

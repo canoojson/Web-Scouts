@@ -339,7 +339,7 @@ function renderFicha() {
   ];
   const pasos = `<div class="pasos" role="tablist">${PASOS.map((p, i) =>
     `<button type="button" role="tab" aria-selected="${vista.paso === i}" data-paso="${i}" class="${vista.paso === i ? "activo" : ""}">
-      <span class="num">${i + 1}</span>${p}${cuentas[i] ? ` <span class="cuenta">(${cuentas[i]})</span>` : ""}</button>`).join("")}</div>`;
+      <span class="num">${i + 1}</span>${p}${cuentas[i] ? ` <span class="cuenta">(${esc(cuentas[i])})</span>` : ""}</button>`).join("")}</div>`;
   const cuerpo = [pasoDatos, pasoPE, pasoKotick, pasoDesarrollo][vista.paso](f);
   const nav = `<div style="display:flex;justify-content:space-between;gap:8px">
     ${vista.paso > 0 ? `<button type="button" class="sec" data-paso="${vista.paso - 1}">← ${PASOS[vista.paso - 1]}</button>` : "<span></span>"}
