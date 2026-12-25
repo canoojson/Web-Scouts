@@ -87,6 +87,32 @@ function tipoImagen(b) {
   return null;
 }
 
+function vips(orden, args) {
+  return new Promise((bien, mal) => {
+    const p = spawn(orden, args, { stdio: 'ignore', timeout: 30_000 });
+    p.on('error', mal);
+    p.on('close', (codigo) => (codigo === 0 ? bien() : mal(new Error(`${orden} terminó con ${codigo}`))));
+  });
+}
+
+// Las fotos de móvil llevan dentro dónde y cuándo se hicieron, y aquí salen menores: se quita todo salvo el perfil
+// de color, y se gira la foto como diga el metadato que se pierde. Si no se puede limpiar, no se publica.
+async function sinMetadatos(b, ext, nombre) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'foto-'));
+  try {
+    const [entrada, salida] = [path.join(dir, `entrada.${ext}`), path.join(dir, `salida.${ext}`)];
+    await writeFile(entrada, b);
+    await vips('vips', ['autorot', entrada, `${salida}[keep=icc${ext === 'png' ? '' : ',Q=90'}]`]);
+    return await readFile(salida);
+  } catch (e) {
+    console.error('No se ha podido limpiar una foto:', e.message);
+    if (e.code === 'ENOENT') fallo(503, 'Ahora mismo no se pueden subir fotos'); // falta libvips
+    fallo(415, `${nombre}: no se ha podido procesar; prueba a guardarla como JPEG`);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 async function guardarImagenes(pubId, archivos, alts = []) {
   if (archivos.length > MAX_IMAGENES) fallo(400, `Máximo ${MAX_IMAGENES} imágenes`);
   // Primero se validan todas; si una no vale no se guarda ninguna.
@@ -96,7 +122,7 @@ async function guardarImagenes(pubId, archivos, alts = []) {
     if (b.length > MAX_IMAGEN) fallo(413, `${f.name}: supera ${MAX_IMAGEN / 1048576} MB`);
     const tipo = tipoImagen(b);
     if (!tipo) fallo(415, `${f.name}: solo JPEG, PNG, WebP o AVIF`);
-    listas.push({ b, tipo });
+    listas.push({ b: await sinMetadatos(b, tipo[1], f.name), tipo });
   }
   let { o } = bd.prepare('SELECT coalesce(max(orden), -1) o FROM imagenes WHERE publicacion_id = ?').get(pubId);
   const ins = bd.prepare('INSERT INTO imagenes (publicacion_id, archivo, tipo_mime, bytes, texto_alt, orden) VALUES (?, ?, ?, ?, ?, ?)');
@@ -131,12 +157,8 @@ function miniatura(archivo, ancho) {
     if (await stat(destino).catch(() => null)) return destino;
     await mkdir(MINIATURAS, { recursive: true });
     const parcial = `${destino}.parcial.webp`;
-    await new Promise((bien, mal) => {
-      // «640x>»: solo reduce, nunca amplía. keep=none quita los metadatos (también la ubicación).
-      const p = spawn('vipsthumbnail', [path.join(IMAGENES, archivo), '-s', `${ancho}x>`, '-o', `${parcial}[Q=75,keep=none]`], { stdio: 'ignore', timeout: 30_000 });
-      p.on('error', mal);
-      p.on('close', (codigo) => (codigo === 0 ? bien() : mal(new Error(`vipsthumbnail terminó con ${codigo}`))));
-    });
+    // «640x>»: solo reduce, nunca amplía. En sRGB, porque keep=none quita también el perfil de color.
+    await vips('vipsthumbnail', [path.join(IMAGENES, archivo), '-s', `${ancho}x>`, '--output-profile', 'srgb', '-o', `${parcial}[Q=75,keep=none]`]);
     await rename(parcial, destino);
     return destino;
   });
@@ -158,12 +180,24 @@ function usuarioDeSesion(req) {
 const cookieSesion = (valor, maxAge) =>
   `sesion=${valor}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${COOKIE_SEGURA ? '; Secure' : ''}`;
 
-// Freno simple a la fuerza bruta: 10 intentos fallidos por IP cada 15 min.
+// Detrás del túnel todo llega desde 127.0.0.1: la IP real la da Cloudflare.
+// Fiable porque el servidor solo escucha en 127.0.0.1 (no se puede llegar sin pasar por el túnel).
+// En IPv6 cuenta la red (/64): cada casa tiene millones de direcciones y bastaría con ir cambiando.
+function ipDe(req) {
+  const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [izq, der] = ip.split('::').map((x) => x.split(':').filter(Boolean));
+  const grupos = der ? [...izq, ...Array(Math.max(0, 8 - izq.length - der.length)).fill('0'), ...der] : izq;
+  return grupos.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':');
+}
+
+// Freno a la fuerza bruta, cada 15 min: 10 intentos fallidos por IP y 30 por cuenta (desde cualquier IP).
+// El de la cuenta es más alto para que cueste bloquear a otra persona a propósito.
 const intentos = new Map();
-function frenarLogin(ip) {
+function frenarLogin(quien, maximo) {
   const ahora = Date.now();
-  const e = intentos.get(ip);
-  if (e && ahora - e.desde < 15 * 60_000 && e.n >= 10) fallo(429, 'Demasiados intentos, prueba más tarde');
+  const e = intentos.get(quien);
+  if (e && ahora - e.desde < 15 * 60_000 && e.n >= maximo) fallo(429, 'Demasiados intentos, prueba más tarde');
 }
 function anotarFallo(ip) {
   const ahora = Date.now();
@@ -216,15 +250,17 @@ const exigirSesion = (u) => u ?? fallo(401, 'Inicia sesión');
 const exigirAdmin = (u) => (exigirSesion(u).rol === 'admin' ? u : fallo(403, 'Solo administradores'));
 
 ruta('POST', '/api/login', async (req, res) => {
-  // Detrás del túnel todo llega desde 127.0.0.1: la IP real la da Cloudflare.
-  // Fiable porque el servidor solo escucha en 127.0.0.1 (no se puede llegar sin pasar por el túnel).
-  const ip = req.headers['cf-connecting-ip'] || req.socket.remoteAddress;
-  frenarLogin(ip);
   const { email, clave } = await leerJSON(req);
+  // Después de leer el cuerpo: así comprobar y anotar van seguidos y no se cuelan intentos simultáneos.
+  const cuenta = `cuenta:${String(email ?? '').trim().toLowerCase().slice(0, 200)}`;
+  const ip = ipDe(req);
+  frenarLogin(ip, 10);
+  frenarLogin(cuenta, 30);
   const fila = bd.prepare('SELECT id, hash_clave, activo FROM usuarios WHERE email = ?').get(String(email ?? '').trim());
   const ok = comprobarClave(String(clave ?? ''), fila?.hash_clave ?? HASH_FALSO) && fila?.activo;
-  if (!ok) { anotarFallo(ip); fallo(401, 'Email o contraseña incorrectos'); }
+  if (!ok) { anotarFallo(ip); anotarFallo(cuenta); fallo(401, 'Email o contraseña incorrectos'); }
   intentos.delete(ip);
+  intentos.delete(cuenta);
   const token = randomBytes(32).toString('base64url');
   bd.prepare('INSERT INTO sesiones (hash_token, usuario_id, expira_en) VALUES (?, ?, ?)')
     .run(sha256(token), fila.id, new Date(Date.now() + DURACION_SESION_MS).toISOString());
@@ -268,7 +304,7 @@ function frenarOlvido(ip) {
 
 // JSON: email. Responde siempre lo mismo, exista o no la cuenta (para no revelar quién tiene cuenta).
 ruta('POST', '/api/clave/olvidada', async (req, res) => {
-  frenarOlvido(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  frenarOlvido(ipDe(req));
   const { email } = await leerJSON(req);
   const fila = bd.prepare('SELECT id, nombre, email FROM usuarios WHERE email = ? AND activo = 1').get(String(email ?? '').trim());
   if (fila) {
@@ -507,6 +543,9 @@ ruta('DELETE', '/api/usuarios/:id', (req, res, u, url, { id }) => {
 // sección; sin cuenta, solo la que ha creado, con el token que recibe al crearla (cabecera x-token-ficha).
 
 const MAX_FICHA = 2_000_000;
+// Sin cuenta: tope de tamaño y de documentos en total, para que nadie llene el disco (500 MB como mucho).
+const MAX_FICHA_SIN_CUENTA = 500_000;
+const MAX_FICHAS_SIN_CUENTA = 1000;
 // Secciones de la herramienta → secciones del grupo (Unidad no existe en el grupo).
 const SECCION_FICHA = { Colonia: 'castores', Castores: 'castores', Manada: 'manada', Tropa: 'tropa', Clan: 'clan' };
 const SELECT_FICHA = `
@@ -621,7 +660,7 @@ async function soffice(docx) {
 }
 
 ruta('POST', '/api/fichas/pdf', async (req, res, u) => {
-  if (!u) frenarPdf(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  if (!u) frenarPdf(ipDe(req));
   const docx = await leerCuerpo(req, 10_000_000);
   if (docx.length < 4 || docx.readUInt32LE(0) !== 0x04034b50) fallo(400, 'No es un documento Word');
   let pdf;
@@ -638,8 +677,10 @@ ruta('POST', '/api/fichas/pdf', async (req, res, u) => {
 
 // JSON: titulo, datos, autor (nombre, solo sin cuenta; también vale datos.autor). Sin cuenta devuelve también el token para seguir editando.
 ruta('POST', '/api/fichas', async (req, res, u) => {
-  if (!u) frenarCreacion(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
-  const c = await leerJSON(req, MAX_FICHA);
+  if (!u) frenarCreacion(ipDe(req));
+  const c = await leerJSON(req, u ? MAX_FICHA : MAX_FICHA_SIN_CUENTA);
+  if (!u && bd.prepare('SELECT count(*) AS n FROM fichas WHERE hash_token IS NOT NULL').get().n >= MAX_FICHAS_SIN_CUENTA)
+    fallo(503, 'Ahora mismo no se pueden crear más documentos sin cuenta. Avísanos con «¿Algo no funciona?»');
   const datos = c.datos ?? {};
   const token = u ? null : randomBytes(32).toString('base64url');
   const { lastInsertRowid } = bd
@@ -653,7 +694,7 @@ ruta('POST', '/api/fichas', async (req, res, u) => {
 // Si alguien lo ha guardado entre medias, 409 para no pisar su trabajo.
 ruta('PUT', '/api/fichas/:id', async (req, res, u, url, { id }) => {
   const f = fichaAccesible(req, u, id);
-  const c = await leerJSON(req, MAX_FICHA);
+  const c = await leerJSON(req, u ? MAX_FICHA : MAX_FICHA_SIN_CUENTA);
   if (c.base && c.base !== f.editado_en && !c.forzar) {
     return json(res, 409, { error: `${f.editado_por ?? 'Otra persona'} ha guardado cambios mientras editabas`, ficha: publica(f) });
   }
@@ -698,7 +739,7 @@ ruta('POST', '/api/contacto', async (req, res) => {
   if (c.web) return json(res, 200, { ok: true }); // bot: se ignora sin decírselo
   let contacto;
   try { contacto = validarContacto(c); } catch (e) { fallo(400, e.message); }
-  frenarContacto(req.headers['cf-connecting-ip'] || req.socket.remoteAddress);
+  frenarContacto(ipDe(req));
   try {
     await enviarCorreo({ para: CONTACTO_PARA, ...correoContacto(contacto, ORIGEN ?? `http://${req.headers.host}`) });
   } catch (e) {
@@ -727,7 +768,7 @@ ruta('POST', '/api/reportes', async (req, res, u) => {
   const descripcion = String(c.descripcion ?? '').trim();
   if (!descripcion) fallo(400, 'Cuéntanos qué ha fallado');
   if (descripcion.length > 4000) fallo(400, 'El texto es demasiado largo (máx. 4000 caracteres)');
-  if (!u) frenarReportes(req.headers['cf-connecting-ip'] || req.socket.remoteAddress); // con sesión, sin límite
+  if (!u) frenarReportes(ipDe(req)); // con sesión, sin límite
   const contexto = c.contexto && typeof c.contexto === 'object' && !Array.isArray(c.contexto) ? c.contexto : {};
   contexto.navegadorServidor = String(req.headers['user-agent'] ?? '').slice(0, 300);
   let ctx = JSON.stringify(contexto);
@@ -783,7 +824,7 @@ async function servirEstatico(req, res, url) {
   // «no-cache»: el navegador (y Cloudflare) pueden guardarlo, pero preguntan antes de usarlo; si no ha cambiado
   // se responde 304 sin cuerpo. Así, tras desplegar, nadie se queda con JS o CSS viejos.
   const html = tipo.startsWith('text/html');
-  if (html) contarVisita(req, rel);
+  if (html) contarVisita(req, path.relative(WEB, abs));
   const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}${html ? '-' + VERSION : ''}"`;
   const cabeceras = { 'content-type': tipo, 'cache-control': 'no-cache', etag, 'last-modified': st.mtime.toUTCString() };
   if (req.headers['if-none-match'] === etag) { res.writeHead(304, cabeceras); return res.end(); }
@@ -861,5 +902,8 @@ http.createServer(async (req, res) => {
   }
 }).listen(PUERTO, '127.0.0.1', () => console.log(`Web-Scouts en http://127.0.0.1:${PUERTO}`));
 
-// Limpieza de sesiones caducadas cada hora.
-setInterval(() => bd.prepare('DELETE FROM sesiones WHERE expira_en < ?').run(new Date().toISOString()), 3600_000).unref();
+// Limpieza de sesiones caducadas e intentos de acceso antiguos cada hora.
+setInterval(() => {
+  bd.prepare('DELETE FROM sesiones WHERE expira_en < ?').run(new Date().toISOString());
+  for (const [quien, e] of intentos) if (Date.now() - e.desde > 15 * 60_000) intentos.delete(quien);
+}, 3600_000).unref();
