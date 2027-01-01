@@ -11,7 +11,7 @@
 const SECCIONES = [
   { id: "Colonia", nombre: "Castores", edad: "Colonia · 6-8", slug: "castores" },
   { id: "Manada", nombre: "Manada", edad: "Lobatos · 8-11", slug: "manada" },
-  { id: "Tropa", nombre: "Tropa", edad: "Scouts · 11-14", slug: "tropa" },
+  { id: "Tropa", nombre: "Tropa", edad: "Scouts · 11-17", slug: "tropa" },
   { id: "Clan", nombre: "Clan", edad: "Rovers · 17-21", slug: "clan" },
 ];
 const nombreSeccion = (id) => SECCIONES.find((s) => s.id === id)?.nombre ?? id;
